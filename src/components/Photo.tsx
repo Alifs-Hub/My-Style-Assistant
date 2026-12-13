@@ -73,6 +73,22 @@ async function tinted(src: string, hex: string, metal: boolean): Promise<string>
     }
   } else {
     const bg = productMask(d, w, h);
+    // keep only the biggest object (the garment); props like plants or a second hanger stay untouched
+    const lab = new Int32Array(w * h); let best = 0, bestSize = 0, id = 0;
+    for (let s0 = 0; s0 < w * h; s0++) {
+      if (bg[s0] || lab[s0]) continue;
+      id++; let size = 0; const st = [s0]; lab[s0] = id;
+      while (st.length) {
+        const i = st.pop()!; size++;
+        const x = i % w, y = (i / w) | 0;
+        if (x > 0 && !bg[i - 1] && !lab[i - 1]) { lab[i - 1] = id; st.push(i - 1); }
+        if (x < w - 1 && !bg[i + 1] && !lab[i + 1]) { lab[i + 1] = id; st.push(i + 1); }
+        if (y > 0 && !bg[i - w] && !lab[i - w]) { lab[i - w] = id; st.push(i - w); }
+        if (y < h - 1 && !bg[i + w] && !lab[i + w]) { lab[i + w] = id; st.push(i + w); }
+      }
+      if (size > bestSize) { bestSize = size; best = id; }
+    }
+    for (let i = 0; i < w * h; i++) if (lab[i] !== best) bg[i] = 1;
     // average brightness of the fabric = reference for mapping to the target colour
     let sum = 0, n = 0;
     for (let i = 0, p = 0; i < d.length; i += 4, p++) {

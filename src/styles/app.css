@@ -132,7 +132,7 @@ textarea.input { height: auto; min-height: 96px; padding: 14px 16px; resize: ver
 .pcard .tl { position: absolute; top: 10px; left: 10px; }
 .pcard .tr { position: absolute; top: 10px; right: 10px; }
 .thumb { border-radius: 16px; overflow: hidden; background: #fff; border: 1px solid var(--line); aspect-ratio: 1; display: grid; place-items: center; position: relative; }
-.thumb img, .thumb canvas { width: 100%; height: 100%; object-fit: contain; }
+.thumb img, .thumb canvas { width: 100%; height: 100%; object-fit: cover; }
 
 .item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
 .item .thumb { width: 64px; flex: none; border: 0; background: #faf9f7; }
@@ -145,7 +145,9 @@ textarea.input { height: auto; min-height: 96px; padding: 14px 16px; resize: ver
 .board .cell { background: #faf9f7; border-radius: 14px; display: grid; place-items: center; aspect-ratio: 1; position: relative; overflow: hidden; }
 .board .accs { grid-column: span 2; display: flex; gap: 8px; }
 .board .accs > div { flex: 1; aspect-ratio: 1; max-width: 64px; background: #faf9f7; border-radius: 12px; overflow: hidden; }
-.board img, .board canvas { width: 100%; height: 100%; object-fit: contain; }
+.board img, .board canvas { width: 100%; height: 100%; object-fit: cover; }
+.board .main { overflow: hidden; }
+.board .main img { position: absolute; inset: 0; }
 
 /* ---------- bottom nav */
 .nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: min(520px, 100%); padding: 8px 10px calc(var(--safe-bottom) + 8px); background: rgba(255,255,255,.9); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 40; }
