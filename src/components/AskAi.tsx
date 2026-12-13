@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { claudeSample } from '../lib/analyze';
 import { ClipboardPaste, Copy, ExternalLink, Share2, Sparkles } from 'lucide-react';
 import { PROVIDERS, copyImage, copyText, isMobile, openProvider, providerById, shareToAi } from '../lib/ai';
 import { GeminiError, geminiText } from '../lib/gemini';
@@ -16,6 +17,18 @@ export function AskAiSheet({ open, onClose, prompt, photo, title = 'Ask AI' }: {
   const [busy, setBusy] = useState(false);
   const [showPrompt, setShowPrompt] = useState(false);
   const prov = providerById(s.aiProvider);
+  const [hasClaude, setHasClaude] = useState(false);
+  useEffect(() => { if (open) claudeSample().then((x) => setHasClaude(!!x)); }, [open]);
+  const askClaude = async () => {
+    setBusy(true); setAnswer('');
+    try {
+      const sample = await claudeSample();
+      if (!sample) throw new Error('none');
+      const r = await sample(prompt, { ...(photo ? { images: [await (await fetch(photo)).blob()] } : {}), modelTier: 'default' });
+      setAnswer(r.text);
+    } catch { toast('Claude could not answer right now.'); }
+    setBusy(false);
+  };
 
   const open1 = async () => {
     await copyText(prompt);
@@ -54,11 +67,12 @@ export function AskAiSheet({ open, onClose, prompt, photo, title = 'Ask AI' }: {
           {photo && <button className="btn ghost" onClick={copyPhoto}><Copy size={17} />Copy photo</button>}
         </div>
         {prov.note && <div className="tiny mute">{prov.name}: {prov.note}</div>}
+        {hasClaude && <button className="btn soft block" onClick={askClaude} disabled={busy}>{busy ? <span className="spinner" /> : <Sparkles size={17} />}Answer here (Claude)</button>}
         {s.aiKey && (
-          <button className="btn outline block" onClick={askGoogle} disabled={busy}>{busy ? <span className="spinner" /> : <Sparkles size={17} />}Answer here (free Google AI)</button>
+          <button className="btn soft block" onClick={askGoogle} disabled={busy}>{busy ? <span className="spinner" /> : <Sparkles size={17} />}Answer here (free Google AI)</button>
         )}
         <button className="tiny mute" style={{ textAlign: 'left' }} onClick={() => setShowPrompt(!showPrompt)}>{showPrompt ? 'Hide' : 'Show'} the question we send ▾</button>
-        {showPrompt && <pre className="card flat tiny" style={{ whiteSpace: 'pre-wrap', margin: 0, color: 'var(--dim)' }}>{prompt}</pre>}
+        {showPrompt && <pre className="card flat tiny" style={{ whiteSpace: 'pre-wrap', margin: 0, color: 'var(--ink2)' }}>{prompt}</pre>}
         <div className="divider" />
         <div className="row between"><h3>Keep the answer</h3><button className="btn sm ghost" onClick={paste}><ClipboardPaste size={15} />Paste</button></div>
         <textarea className="input" placeholder="Copy the AI's answer and paste it here to keep it with this look." value={answer} onChange={(e) => setAnswer(e.target.value)} />

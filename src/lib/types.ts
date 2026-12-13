@@ -14,29 +14,51 @@ export type BodyType =
 export type StyleTag = 'ethnic' | 'classic' | 'minimal' | 'street' | 'sporty' | 'boho' | 'formal' | 'indowestern' | 'party' | 'korean';
 export type LangCode = 'en' | 'hi' | 'te' | 'ta' | 'kn' | 'ml' | 'mr' | 'bn' | 'gu' | 'pa' | 'ur' | 'or';
 
+/** Everything is optional: each section asks only for what it needs and what the photo could not tell. */
 export interface Profile {
   name: string;
   gender: Gender;
-  age: number;
-  heightCm: number;
+  age?: number;
+  heightCm?: number;
   heightUnit: 'ftin' | 'cm';
-  bodyType: BodyType;
-  skin: SkinDepth;
-  undertone: Undertone;
-  face: FaceShape;
-  hairType: HairType;
-  hairLength: HairLength;
-  hairNow: string;
-  hairConcerns: string[];
-  maintenance: Maintenance;
+  bodyType?: BodyType;
+  skin?: SkinDepth;
+  undertone?: Undertone;
+  face?: FaceShape;
+  hairType?: HairType;
+  hairLength?: HairLength;
+  hairNow?: string;
+  hairConcerns?: string[];
+  maintenance?: Maintenance;
   beard?: Beard;
-  styles: StyleTag[];
-  budget: Budget;
-  climate: Climate;
+  styles?: StyleTag[];
+  budget?: Budget;
+  climate?: Climate;
   avoidColors: string[];
   photo?: string | null; // idb:<id>
+  analysis?: Analysis;
   createdAt: number;
 }
+
+export interface Analysis {
+  source: 'device' | 'google' | 'claude' | 'mixed';
+  face?: FaceShape;
+  faceWhy: string[];
+  ratios?: { lengthToWidth: number; jawToCheek: number; foreheadToCheek: number; chinToCheek: number };
+  skin?: SkinDepth;
+  undertone?: Undertone;
+  skinHex?: string;
+  skinWhy?: string;
+  hairType?: HairType;
+  hairLength?: HairLength;
+  hairNow?: string;
+  hairSure: boolean;
+  notes?: string;
+  at: number;
+}
+
+/** A fully filled profile for the style engine (unknown answers get sensible defaults). */
+export type FullProfile = Required<Omit<Profile, 'photo' | 'analysis' | 'beard' | 'hairNow'>> & Pick<Profile, 'photo' | 'analysis' | 'beard' | 'hairNow'>;
 
 export type Occasion =
   | 'everyday' | 'office' | 'college' | 'date' | 'wedding-guest' | 'wedding-family' | 'festival' | 'puja'

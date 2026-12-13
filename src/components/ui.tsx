@@ -27,7 +27,7 @@ export function Sheet({ open, onClose, children, title }: { open: boolean; onClo
       <div className="scrim" onClick={onClose} />
       <div className="sheet" role="dialog" aria-modal="true">
         <div className="grab" />
-        {title && <div className="row between" style={{ marginBottom: 12 }}><h2 className="display">{title}</h2><button className="iconbtn" onClick={onClose} aria-label="Close"><X size={18} /></button></div>}
+        {title && <div className="row between" style={{ marginBottom: 12 }}><h2 className="h2">{title}</h2><button className="iconbtn" onClick={onClose} aria-label="Close"><X size={18} /></button></div>}
         {children}
       </div>
     </>,
@@ -41,7 +41,7 @@ export function TopBar({ title, onBack, right, eyebrow }: { title?: React.ReactN
       {onBack ? <button className="iconbtn" onClick={onBack} aria-label="Back"><ChevronLeft size={20} /></button> : null}
       <div className="grow" style={{ textAlign: onBack ? 'center' : 'left' }}>
         {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        {title && <h1 className="display" style={{ fontSize: onBack ? 24 : 34 }}>{title}</h1>}
+        {title && <h1 className="h2" style={{ fontSize: onBack ? 24 : 34 }}>{title}</h1>}
       </div>
       {right ?? (onBack ? <div style={{ width: 42 }} /> : null)}
     </div>
@@ -143,7 +143,7 @@ export function CameraCapture({ onShot, onClose, facing = 'user' }: { onShot: (d
           {err && <div className="empty" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>{err}</div>}
           <div className="stage-ui row between">
             <button className="iconbtn" onClick={onClose} aria-label="Close"><X size={18} /></button>
-            <button onClick={shoot} aria-label="Take photo" style={{ width: 72, height: 72, borderRadius: '50%', border: '4px solid #fff', background: 'var(--goldgrad)' }} />
+            <button onClick={shoot} aria-label="Take photo" style={{ width: 72, height: 72, borderRadius: '50%', border: '4px solid #fff', background: 'var(--accent)' }} />
             <button className="iconbtn" onClick={() => setFace(face === 'user' ? 'environment' : 'user')} aria-label="Flip camera">⟲</button>
           </div>
         </div>
@@ -164,7 +164,7 @@ export function Compare({ before, after }: { before: string; after: string }) {
       <img src={before} alt="Before" style={{ clipPath: `inset(0 ${100 - x}% 0 0)` }} />
       <div className="knob" style={{ left: `${x}%` }} />
       <span className="tag" style={{ left: 12 }}>BEFORE</span>
-      <span className="tag" style={{ right: 12, color: 'var(--gold-hi)' }}>AFTER</span>
+      <span className="tag" style={{ right: 12, color: 'var(--accent)' }}>AFTER</span>
     </div>
   );
 }
@@ -181,7 +181,7 @@ export function Md({ text }: { text: string }) {
     if (/^[-*•]\s+/.test(l)) { list.push(l.replace(/^[-*•]\s+/, '')); continue; }
     flush();
     if (!l) continue;
-    if (/^#{1,4}\s/.test(l)) out.push(<h3 key={out.length} style={{ margin: '12px 0 6px', color: 'var(--gold-hi)' }}>{l.replace(/^#+\s/, '')}</h3>);
+    if (/^#{1,4}\s/.test(l)) out.push(<h3 key={out.length} style={{ margin: '12px 0 6px', color: 'var(--accent)' }}>{l.replace(/^#+\s/, '')}</h3>);
     else if (/^[A-Z][A-Z /&]{2,}:/.test(l)) { const [k, ...v] = l.split(':'); out.push(<p key={out.length}><strong>{k}:</strong>{inline(v.join(':'))}</p>); }
     else out.push(<p key={out.length}>{inline(l)}</p>);
   }

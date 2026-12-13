@@ -49,12 +49,12 @@ export function faceShapeFrom(lm: NormalizedLandmark[], w: number, h: number): {
   const W = d(lm[234], lm[454], w, h);
   const J = d(lm[172], lm[397], w, h);
   const F = d(lm[54], lm[284], w, h);
-  const C = d(lm[148], lm[377], w, h);
+  const C = d(lm[176], lm[400], w, h);
   const ratio = L / W, jaw = J / W, fore = F / W, chin = C / W;
   let shape: FaceShape;
   if (ratio > 1.55) shape = 'oblong';
   else if (fore < 0.78 && jaw < 0.8 && ratio > 1.25) shape = 'diamond';
-  else if (fore > jaw * 1.08 && chin < 0.36) shape = 'heart';
+  else if (fore > jaw * 1.1 && chin < 0.33) shape = 'heart';
   else if (ratio < 1.3) shape = jaw > 0.86 ? 'square' : 'round';
   else shape = jaw > 0.9 ? 'square' : 'oval';
   return { shape, ratios: { ratio, jaw, fore, chin } };

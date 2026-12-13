@@ -7,9 +7,10 @@ import { wardrobePrompt } from '../lib/ai';
 import { geminiGarment } from '../lib/gemini';
 import { deletePhoto, savePhoto, usePhoto, useStore } from '../lib/store';
 import { useT } from '../lib/i18n';
+import { full } from '../lib/profile';
 import type { GarmentKind, LookPiece, Occasion, Swatch, WardrobeItem } from '../lib/types';
 import { dominantColor } from '../lib/vision';
-import { GarmentArt } from '../components/GarmentArt';
+import { ProductPhoto } from '../components/Photo';
 import { ShopSheet } from '../components/Look';
 import { AskAiSheet } from '../components/AskAi';
 import { PhotoButtons, Sheet, Sw, useToast } from '../components/ui';
@@ -17,8 +18,8 @@ import { PhotoButtons, Sheet, Sw, useToast } from '../components/ui';
 function ItemThumb({ item, size = 96 }: { item: WardrobeItem; size?: number }) {
   const src = usePhoto(item.photo);
   return (
-    <div style={{ width: '100%', aspectRatio: '1', borderRadius: 16, background: 'var(--card2)', display: 'grid', placeItems: 'center', overflow: 'hidden', position: 'relative' }}>
-      {src ? <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <GarmentArt kind={item.kind} color={item.color.hex} size={size} />}
+    <div style={{ width: '100%', aspectRatio: '1', borderRadius: 16, background: '#fff', border: '1px solid var(--line)', display: 'grid', placeItems: 'center', overflow: 'hidden', position: 'relative' }}>
+      {src ? <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <ProductPhoto kind={item.kind} color={item.color.hex} />}
       <span className="sw" style={{ position: 'absolute', bottom: 6, right: 6, width: 18, height: 18, background: item.color.hex, borderWidth: 2 }} />
     </div>
   );
@@ -26,7 +27,7 @@ function ItemThumb({ item, size = 96 }: { item: WardrobeItem; size?: number }) {
 
 export function Wardrobe() {
   const s = useStore(); const t = useT(); const toast = useToast();
-  const p = s.profile!;
+  const p = full(s.profile!);
   const [adding, setAdding] = useState(false);
   const [occ, setOcc] = useState<Occasion>('everyday');
   const [filter, setFilter] = useState('All');
@@ -43,13 +44,13 @@ export function Wardrobe() {
   return (
     <div className="screen">
       <div className="topbar">
-        <div className="grow"><div className="eyebrow">{s.wardrobe.length} pieces</div><h1 className="display">My Wardrobe</h1></div>
+        <div className="grow"><div className="eyebrow">{s.wardrobe.length} pieces</div><h1 className="h1">My wardrobe</h1></div>
         <button className="btn primary sm" onClick={() => setAdding(true)}><Plus size={16} />{t('addItem')}</button>
       </div>
 
       {s.wardrobe.length === 0 ? (
-        <div className="card gold stack" style={{ alignItems: 'center', textAlign: 'center', padding: 26 }}>
-          <div className="row" style={{ gap: 4 }}>{(['shirt', 'jeans', 'sneakers'] as GarmentKind[]).map((k, i) => <GarmentArt key={k} kind={p.gender === 'woman' && i === 0 ? 'kurti' : k} color={['#D4A853', '#3E5C86', '#F7F7F4'][i]} size={64} />)}</div>
+        <div className="card stack" style={{ alignItems: 'center', textAlign: 'center', padding: 26 }}>
+          <div className="row" style={{ gap: 6 }}>{(['shirt', 'jeans', 'sneakers'] as GarmentKind[]).map((k, i) => <div key={k} className="thumb" style={{ width: 84 }}><ProductPhoto kind={p.gender === 'woman' && i === 0 ? 'kurti' : k} color={['#0E7C74', '#3E5C86', '#F7F7F4'][i]} /></div>)}</div>
           <p className="dim" style={{ margin: 0 }}>{t('wardrobeEmpty')}</p>
           <button className="btn primary" onClick={() => setAdding(true)}><Plus size={17} />{t('addItem')}</button>
         </div>
@@ -61,7 +62,7 @@ export function Wardrobe() {
       )}
 
       <div className="section">
-        <div className="section-head"><h2 className="display">{t('styleMyWardrobe')}</h2><button className="small goldtext" style={{ fontWeight: 700 }} onClick={() => setAsk(true)}>{t('askAi')} ›</button></div>
+        <div className="section-head"><h2 className="h2">{t('styleMyWardrobe')}</h2><button className="link" onClick={() => setAsk(true)}>{t('askAi')} ›</button></div>
         <div className="hscroll">{OCCASIONS.map((o) => <button key={o.id} className={`chip sm ${occ === o.id ? 'on' : ''}`} onClick={() => setOcc(o.id)}>{o.emoji} {o.label}</button>)}</div>
         <div className="stack" style={{ marginTop: 10 }}>
           {outfits.length === 0 && <div className="card flat small dim">{s.wardrobe.length ? 'Add a few more tops, bottoms or ethnic sets that suit this occasion — or see “Buy next” below.' : 'Add your clothes first.'}</div>}
@@ -72,8 +73,8 @@ export function Wardrobe() {
                 {o.items.map((w) => <div key={w.id} style={{ width: 76, flex: 'none' }}><ItemThumb item={w} size={56} /></div>)}
                 {o.buy.map((b, j) => (
                   <button key={j} style={{ width: 76, flex: 'none' }} onClick={() => setShop(b)}>
-                    <div style={{ width: '100%', aspectRatio: '1', borderRadius: 16, border: '1.5px dashed var(--gold)', display: 'grid', placeItems: 'center', position: 'relative' }}>
-                      <GarmentArt kind={b.kind} color={b.color.hex} size={52} />
+                    <div style={{ width: '100%', aspectRatio: '1', borderRadius: 16, border: '1.5px dashed var(--accent)', display: 'grid', placeItems: 'center', position: 'relative' }}>
+                      <ProductPhoto kind={b.kind} color={b.color.hex} />
                       <span className="pill" style={{ position: 'absolute', bottom: 4, fontSize: 9, padding: '1px 6px' }}>BUY</span>
                     </div>
                   </button>
@@ -87,13 +88,13 @@ export function Wardrobe() {
 
       {gaps.length > 0 && (
         <div className="section">
-          <div className="section-head"><h2 className="display">{t('buyNext')}</h2><span className="tiny mute">most outfits per rupee</span></div>
+          <div className="section-head"><h2 className="h2">{t('buyNext')}</h2><span className="tiny mute">most outfits per rupee</span></div>
           <div className="stack" style={{ gap: 8 }}>
             {gaps.slice(0, 6).map((g, i) => (
-              <div key={i} className="piece">
-                <div className="art"><GarmentArt kind={g.kind} color={g.color.hex} size={50} /></div>
+              <div key={i} className="item">
+                <div className="thumb"><ProductPhoto kind={g.kind} color={g.color.hex} /></div>
                 <div className="grow"><div className="lbl">{g.label}</div><div className="note">Works with most of what you own</div></div>
-                <button className="iconbtn" onClick={() => setShop(g)} aria-label="Shop"><ShoppingBag size={17} color="var(--gold)" /></button>
+                <button className="iconbtn" onClick={() => setShop(g)} aria-label="Shop"><ShoppingBag size={17} color="var(--accent)" /></button>
               </div>
             ))}
           </div>
@@ -145,8 +146,8 @@ function AddItem({ open, onClose }: { open: boolean; onClose: () => void }) {
     <Sheet open={open} onClose={() => { reset(); onClose(); }} title={t('addItem')}>
       <div className="stack" style={{ gap: 16 }}>
         <div className="row" style={{ gap: 12 }}>
-          <div style={{ width: 110, height: 110, borderRadius: 18, background: 'var(--card2)', overflow: 'hidden', display: 'grid', placeItems: 'center', flex: 'none', position: 'relative' }}>
-            {photo ? <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : kind && color ? <GarmentArt kind={kind} color={color.hex} size={90} /> : <Sparkles color="var(--gold)" />}
+          <div style={{ width: 110, height: 110, borderRadius: 18, background: 'var(--surface2)', overflow: 'hidden', display: 'grid', placeItems: 'center', flex: 'none', position: 'relative' }}>
+            {photo ? <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : kind && color ? <ProductPhoto kind={kind} color={color.hex} /> : <Sparkles color="var(--accent)" />}
             {busy && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(0,0,0,.5)' }}><div className="spinner" /></div>}
           </div>
           <div className="grow stack" style={{ gap: 8 }}>

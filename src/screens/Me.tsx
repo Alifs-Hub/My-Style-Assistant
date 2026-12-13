@@ -8,15 +8,22 @@ import { makeBackup, restoreBackup, usePhoto, useStore } from '../lib/store';
 import type { Look } from '../lib/types';
 import { LookCard } from '../components/Look';
 import { Sheet, useToast } from '../components/ui';
-import { ftIn } from './Onboarding';
+import { full } from '../lib/profile';
+import { BODY_TYPES } from '../data/rules';
+import type { BodyType, StyleTag } from '../lib/types';
+import { STYLE_OPTIONS } from './options';
+import { Stepper } from '../components/ui';
+
+const ftIn = (cm: number) => { const t = Math.round(cm / 2.54); return `${Math.floor(t / 12)}′${t % 12}″`; };
 import { openExternal } from '../lib/shop';
 
-export function Me({ onEdit, openLook, replayIntro }: { onEdit: () => void; openLook: (l: Look) => void; replayIntro: () => void }) {
+export function Me({ openLook, replayIntro, go }: { openLook: (l: Look) => void; replayIntro: () => void; go: (s: string) => void }) {
   const s = useStore(); const t = useT(); const toast = useToast();
   const p = s.profile!;
   const photo = usePhoto(p.photo);
-  const pal = paletteFor(p.skin, p.undertone, p.avoidColors);
-  const [sheet, setSheet] = useState<null | 'ai' | 'lang' | 'install' | 'saved'>(null);
+  const fp = full(p);
+  const pal = paletteFor(fp.skin, fp.undertone, fp.avoidColors);
+  const [sheet, setSheet] = useState<null | 'ai' | 'lang' | 'install' | 'saved' | 'profile'>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const backup = async () => {
@@ -36,29 +43,30 @@ export function Me({ onEdit, openLook, replayIntro }: { onEdit: () => void; open
 
   return (
     <div className="screen">
-      <div className="hero row" style={{ gap: 14 }}>
+      <div className="card row" style={{ gap: 14 }}>
         <div className="avatar" style={{ width: 72, height: 72, fontSize: 26 }}>{photo ? <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : p.name.charAt(0)}</div>
         <div className="grow">
-          <h2 className="display">{p.name}</h2>
-          <div className="small dim" style={{ textTransform: 'capitalize' }}>{p.age} · {ftIn(p.heightCm)} · {p.bodyType} · {p.face} face</div>
+          <h2 className="h2">{p.name || 'My profile'}</h2>
+          <div className="small dim" style={{ textTransform: 'capitalize' }}>{[p.age && `${p.age} yrs`, p.heightCm && ftIn(p.heightCm), p.bodyType, p.face && `${p.face} face`, p.skin].filter(Boolean).join(' · ') || 'Answer a few questions in any section'}</div>
           <div className="row" style={{ gap: 4, marginTop: 6 }}>{pal.best.slice(0, 6).map((c) => <span key={c.hex} className="sw" style={{ width: 16, height: 16, background: c.hex, borderWidth: 1 }} />)}</div>
         </div>
       </div>
 
       <div className="section card flat" style={{ padding: '4px 14px' }}>
-        {row(<UserRound size={19} color="var(--gold)" />, t('editProfile'), null, onEdit)}
-        {row(<Bookmark size={19} color="var(--gold)" />, 'Saved looks', String(s.saved.length), () => setSheet('saved'))}
-        {row(<KeyRound size={19} color="var(--gold)" />, t('aiSetup'), s.aiKey ? 'Google key ✓' : PROVIDERS.find((x) => x.id === s.aiProvider)?.name ?? '', () => setSheet('ai'))}
-        {row(<Globe size={19} color="var(--gold)" />, t('language'), LANGS.find((l) => l.code === s.lang)?.native ?? '', () => setSheet('lang'))}
-        {row(<Smartphone size={19} color="var(--gold)" />, t('install'), null, () => setSheet('install'))}
+        {row(<UserRound size={19} color="var(--accent)" />, 'My details', null, () => setSheet('profile'))}
+        {row(<UserRound size={19} color="var(--accent)" />, 'Face & skin analysis', p.analysis ? 'Done' : 'Not yet', () => go('face'))}
+        {row(<Bookmark size={19} color="var(--accent)" />, 'Saved looks', String(s.saved.length), () => setSheet('saved'))}
+        {row(<KeyRound size={19} color="var(--accent)" />, t('aiSetup'), s.aiKey ? 'Google key ✓' : PROVIDERS.find((x) => x.id === s.aiProvider)?.name ?? '', () => setSheet('ai'))}
+        {row(<Globe size={19} color="var(--accent)" />, t('language'), LANGS.find((l) => l.code === s.lang)?.native ?? '', () => setSheet('lang'))}
+        {row(<Smartphone size={19} color="var(--accent)" />, t('install'), null, () => setSheet('install'))}
       </div>
 
       <div className="section card flat" style={{ padding: '4px 14px' }}>
-        {row(<Music size={19} color="var(--gold)" />, t('openingMusic'), s.introSound ? 'On' : 'Off', () => s.set({ introSound: !s.introSound }))}
-        {row(<PlayCircle size={19} color="var(--gold)" />, 'Replay opening', null, replayIntro)}
-        {row(<Download size={19} color="var(--gold)" />, t('backup'), null, backup)}
-        {row(<Upload size={19} color="var(--gold)" />, t('restore'), null, () => fileRef.current?.click())}
-        {row(<RotateCcw size={19} color="var(--ruby)" />, t('startOver'), null, () => { if (confirm('Delete your profile, wardrobe and saved looks from this phone?')) s.reset(); })}
+        {row(<Music size={19} color="var(--accent)" />, t('openingMusic'), s.introSound ? 'On' : 'Off', () => s.set({ introSound: !s.introSound }))}
+        {row(<PlayCircle size={19} color="var(--accent)" />, 'Replay opening', null, replayIntro)}
+        {row(<Download size={19} color="var(--accent)" />, t('backup'), null, backup)}
+        {row(<Upload size={19} color="var(--accent)" />, t('restore'), null, () => fileRef.current?.click())}
+        {row(<RotateCcw size={19} color="var(--warn)" />, t('startOver'), null, () => { if (confirm('Delete your profile, wardrobe and saved looks from this phone?')) s.reset(); })}
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => restore(e.target.files?.[0])} />
       </div>
 
@@ -76,6 +84,7 @@ export function Me({ onEdit, openLook, replayIntro }: { onEdit: () => void; open
         <div className="row wrap">{ANSWER_LANGUAGES.map((l) => <button key={l} className={`chip sm ${s.aiLang === l ? 'on' : ''}`} onClick={() => s.set({ aiLang: l })}>{l}</button>)}</div>
       </Sheet>
       <InstallSheet open={sheet === 'install'} onClose={() => setSheet(null)} />
+      <ProfileSheet open={sheet === 'profile'} onClose={() => setSheet(null)} />
       <Sheet open={sheet === 'saved'} onClose={() => setSheet(null)} title="Saved looks">
         {s.saved.length ? <div className="stack">{s.saved.map((l) => <LookCard key={l.id} look={l} onOpen={() => { setSheet(null); openLook(l); }} />)}</div> : <div className="empty">Tap the bookmark on any look to save it here.</div>}
       </Sheet>
@@ -135,13 +144,34 @@ export function InstallSheet({ open, onClose }: { open: boolean; onClose: () => 
         <div className="stack" style={{ gap: 12 }}>
           <div className="card flat stack" style={{ gap: 10 }}>
             <div className="row"><span className="pill">1</span><span>Open this page in <b>Safari</b>.</span></div>
-            <div className="row"><span className="pill">2</span><span>Tap the <b>Share</b> button <Share size={16} style={{ verticalAlign: -3, color: 'var(--gold)' }} /> at the bottom.</span></div>
+            <div className="row"><span className="pill">2</span><span>Tap the <b>Share</b> button <Share size={16} style={{ verticalAlign: -3, color: 'var(--accent)' }} /> at the bottom.</span></div>
             <div className="row"><span className="pill">3</span><span>Scroll and tap <b>Add to Home Screen</b>.</span></div>
             <div className="row"><span className="pill">4</span><span>Tap <b>Add</b>. Open <b>My Style</b> from your home screen.</span></div>
           </div>
           <div className="tiny mute">It runs full-screen with its own icon, works offline, and keeps your data on the phone. To update, just close and reopen it — never delete the icon (that deletes your data; make a Backup first).</div>
         </div>
       )}
+    </Sheet>
+  );
+}
+
+function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const s = useStore();
+  const p = s.profile!;
+  const set = (x: Partial<typeof p>) => s.set({ profile: { ...p, ...x } });
+  return (
+    <Sheet open={open} onClose={onClose} title="My details">
+      <div className="stack" style={{ gap: 16 }}>
+        <div className="field"><label>Name</label><input className="input" value={p.name} onChange={(e) => set({ name: e.target.value })} /></div>
+        <div className="field"><label>Styling for</label><div className="row">{(['woman', 'man'] as const).map((g) => <button key={g} className={`chip ${p.gender === g ? 'on' : ''}`} onClick={() => set({ gender: g, bodyType: undefined })}>{g === 'woman' ? 'Women' : 'Men'}</button>)}</div></div>
+        <div className="field"><label>Age</label><Stepper value={p.age ?? 27} min={12} max={85} onChange={(v) => set({ age: v })} format={(v) => `${v} years`} /></div>
+        <div className="field"><label>Height</label><Stepper value={p.heightCm ?? 165} min={120} max={215} step={2.54} onChange={(v) => set({ heightCm: Math.round(v) })} format={(v) => `${ftIn(v)} · ${Math.round(v)} cm`} /></div>
+        <div className="field"><label>Body shape</label><div className="row wrap">{BODY_TYPES[p.gender].map((b) => <button key={b.id} className={`chip sm ${p.bodyType === b.id ? 'on' : ''}`} onClick={() => set({ bodyType: b.id as BodyType })}>{b.name}</button>)}</div></div>
+        <div className="field"><label>Style likes</label><div className="row wrap">{STYLE_OPTIONS.map((o) => <button key={o.id} className={`chip sm ${p.styles?.includes(o.id) ? 'on' : ''}`} onClick={() => set({ styles: p.styles?.includes(o.id) ? p.styles.filter((x) => x !== o.id) : [...(p.styles ?? []), o.id as StyleTag] })}>{o.label}</button>)}</div></div>
+        <div className="field"><label>Budget</label><div className="row">{[1, 2, 3].map((b) => <button key={b} className={`chip ${p.budget === b ? 'on' : ''}`} onClick={() => set({ budget: b as 1 | 2 | 3 })}>{'₹'.repeat(b)}</button>)}</div></div>
+        <div className="field"><label>Weather where you live</label><div className="row wrap">{([['hot-humid', 'Hot & humid'], ['hot-dry', 'Hot & dry'], ['moderate', 'Pleasant'], ['cold', 'Cold']] as const).map(([id, l]) => <button key={id} className={`chip sm ${p.climate === id ? 'on' : ''}`} onClick={() => set({ climate: id })}>{l}</button>)}</div></div>
+        <button className="btn primary block" onClick={onClose}>Done</button>
+      </div>
     </Sheet>
   );
 }

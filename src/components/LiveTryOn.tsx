@@ -4,6 +4,7 @@ import type { FaceLandmarker, ImageSegmenter, NormalizedLandmark } from '@mediap
 import { C, hexToRgb, paletteFor } from '../data/colors';
 import { faceLandmarker, SEG, segmenter } from '../lib/vision';
 import { useStore } from '../lib/store';
+import { full } from '../lib/profile';
 import type { Swatch } from '../lib/types';
 import { Sw, useToast } from './ui';
 
@@ -21,7 +22,7 @@ const HAIR_COLOURS: Swatch[] = [
  */
 export function LiveTryOn() {
   const s = useStore(); const toast = useToast();
-  const p = s.profile!;
+  const p = full(s.profile!);
   const pal = paletteFor(p.skin, p.undertone, p.avoidColors);
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -127,13 +128,13 @@ export function LiveTryOn() {
         {status !== 'on' && (
           <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
             {status === 'loading' ? <div className="stack" style={{ alignItems: 'center' }}><div className="spinner" style={{ width: 40, height: 40 }} /><span className="small dim">Starting camera…</span></div>
-              : <div className="stack" style={{ alignItems: 'center' }}><Camera size={48} color="var(--gold)" /><div className="small dim">{err || 'Hair colour, clothes colour, earrings, bindi and sunglasses — live on your face.'}</div><button className="btn primary" onClick={start}>Start camera</button></div>}
+              : <div className="stack" style={{ alignItems: 'center' }}><Camera size={48} color="var(--accent)" /><div className="small dim">{err || 'Hair colour, clothes colour, earrings, bindi and sunglasses — live on your face.'}</div><button className="btn primary" onClick={start}>Start camera</button></div>}
           </div>
         )}
         {status === 'on' && (
           <div className="stage-ui row between">
             <button className="iconbtn" onClick={() => setFacing(facing === 'user' ? 'environment' : 'user')} aria-label="Flip"><RefreshCcw size={18} /></button>
-            <button onClick={snap} aria-label="Save picture" style={{ width: 66, height: 66, borderRadius: '50%', border: '4px solid #fff', background: 'var(--goldgrad)' }} />
+            <button onClick={snap} aria-label="Save picture" style={{ width: 66, height: 66, borderRadius: '50%', border: '4px solid #fff', background: 'var(--accent)' }} />
             <button className="iconbtn" onClick={snap} aria-label="Download"><Download size={18} /></button>
           </div>
         )}

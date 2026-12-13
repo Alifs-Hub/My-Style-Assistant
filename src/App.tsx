@@ -1,20 +1,26 @@
 import React, { useEffect, useState } from 'react';
-import { Home as HomeIcon, Shirt, Sparkles, UserRound, Wand2 } from 'lucide-react';
+import { Bookmark, Home as HomeIcon, Shirt, UserRound, Wand2 } from 'lucide-react';
 import { StoreProvider, useStore } from './lib/store';
 import { useT } from './lib/i18n';
 import type { Look } from './lib/types';
-import type { Hairstyle } from './data/hair';
 import { Intro } from './components/Intro';
-import { LookDetail } from './components/Look';
+import { LookCard, LookDetail } from './components/Look';
 import { ToastProvider } from './components/ui';
-import { Onboarding } from './screens/Onboarding';
+import { Welcome } from './screens/Welcome';
 import { Home } from './screens/Home';
-import { Studio } from './screens/Studio';
+import { FaceSection } from './screens/FaceSection';
+import { HairSection } from './screens/HairSection';
+import { ClothingSection } from './screens/ClothingSection';
+import { AccessorySection } from './screens/AccessorySection';
 import { TryOn, type TryTarget } from './screens/TryOn';
 import { Wardrobe } from './screens/Wardrobe';
 import { Me, InstallSheet } from './screens/Me';
+import { HAIRSTYLES } from './data/hair';
 
-type Tab = 'home' | 'studio' | 'tryon' | 'wardrobe' | 'me';
+const HAIR_IDS: Record<string, string> = Object.fromEntries(HAIRSTYLES.map((h) => [h.name, h.id]));
+
+type Tab = 'home' | 'wardrobe' | 'tryon' | 'saved' | 'me';
+type Section = 'face' | 'hair' | 'clothing' | 'jewellery' | 'shoes' | null;
 
 export function App() {
   return <StoreProvider><ToastProvider><Shell /></ToastProvider></StoreProvider>;
@@ -25,45 +31,63 @@ function Shell() {
   const t = useT();
   const [intro, setIntro] = useState(true);
   const [tab, setTab] = useState<Tab>('home');
-  const [sub, setSub] = useState<string | undefined>();
+  const [section, setSection] = useState<Section>(null);
   const [look, setLook] = useState<Look | null>(null);
-  const [editing, setEditing] = useState(false);
   const [target, setTarget] = useState<TryTarget>(null);
   const [installHint, setInstallHint] = useState(false);
 
-  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
+  useEffect(() => { window.scrollTo(0, 0); }, [tab, section]);
   useEffect(() => {
-    // iPhone Safari (not yet installed): offer the Add-to-Home-Screen guide once
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
     const standalone = (navigator as Navigator & { standalone?: boolean }).standalone || window.matchMedia?.('(display-mode: standalone)').matches;
-    if (ios && !standalone && s.profile && !localStorage.getItem('msa-install-hint')) { localStorage.setItem('msa-install-hint', '1'); setTimeout(() => setInstallHint(true), 1500); }
+    const framed = window.self !== window.top;
+    if (ios && !standalone && !framed && s.profile && !localStorage.getItem('msa-install-hint')) { localStorage.setItem('msa-install-hint', '1'); setTimeout(() => setInstallHint(true), 1500); }
   }, [s.profile]);
 
   if (intro) return <div className="app"><Intro onDone={() => setIntro(false)} /></div>;
-  if (!s.profile || editing) return <div className="app"><Onboarding editing={editing} onDone={() => { setEditing(false); setTab('home'); }} /></div>;
+  if (!s.profile) return <div className="app"><Welcome /></div>;
 
-  const go = (tb: string, sb?: string) => { setTab(tb as Tab); setSub(sb); };
-  const tryLook = (l: Look) => { setLook(null); setTarget({ type: 'look', look: l }); setTab('tryon'); };
-  const tryHair = (h: Hairstyle) => { setTarget({ type: 'hair', name: h.name }); setTab('tryon'); };
+  const go = (x: string) => {
+    if (['face', 'hair', 'clothing', 'jewellery', 'shoes'].includes(x)) { setSection(x as Section); return; }
+    setSection(null); setTab(x as Tab);
+  };
+  const toTryOn = (t: TryTarget) => { setLook(null); setSection(null); setTarget(t); setTab('tryon'); };
 
+  let page: React.ReactNode;
+  if (section === 'face') page = <FaceSection onBack={() => setSection(null)} go={go} />;
+  else if (section === 'hair') page = <HairSection onBack={() => setSection(null)} go={go} tryHair={(name) => toTryOn({ type: 'hair', name, id: HAIR_IDS[name] })} />;
+  else if (section === 'clothing') page = <ClothingSection onBack={() => setSection(null)} openLook={setLook} tryPiece={(image, note) => toTryOn({ type: 'inspo', image, what: 'outfit', note })} />;
+  else if (section === 'jewellery' || section === 'shoes') page = <AccessorySection kind={section} onBack={() => setSection(null)} />;
+  else if (tab === 'home') page = <Home go={go} />;
+  else if (tab === 'wardrobe') page = <Wardrobe />;
+  else if (tab === 'tryon') page = <TryOn target={target} setTarget={setTarget} />;
+  else if (tab === 'saved') page = <Saved openLook={setLook} />;
+  else page = <Me openLook={setLook} replayIntro={() => setIntro(true)} go={go} />;
+
+  const nav = (k: Tab, label: string, icon: React.ReactNode) => <button className={!section && tab === k ? 'on' : ''} onClick={() => go(k)}>{icon}{label}</button>;
   return (
     <div className="app">
-      {tab === 'home' && <Home openLook={setLook} go={go} />}
-      {tab === 'studio' && <Studio sub={sub} openLook={setLook} tryHair={tryHair} />}
-      {tab === 'tryon' && <TryOn target={target} setTarget={setTarget} />}
-      {tab === 'wardrobe' && <Wardrobe />}
-      {tab === 'me' && <Me onEdit={() => setEditing(true)} openLook={setLook} replayIntro={() => setIntro(true)} />}
-
+      {page}
       <nav className="nav" aria-label="Main">
-        <button className={tab === 'home' ? 'on' : ''} onClick={() => go('home')}><HomeIcon size={21} />{t('tabHome')}</button>
-        <button className={tab === 'studio' ? 'on' : ''} onClick={() => go('studio')}><Sparkles size={21} />{t('tabStudio')}</button>
-        <button className={`center ${tab === 'tryon' ? 'on' : ''}`} onClick={() => go('tryon')}><span className="bubble"><Wand2 size={24} /></span>{t('tabTryOn')}</button>
-        <button className={tab === 'wardrobe' ? 'on' : ''} onClick={() => go('wardrobe')}><Shirt size={21} />{t('tabWardrobe')}</button>
-        <button className={tab === 'me' ? 'on' : ''} onClick={() => go('me')}><UserRound size={21} />{t('tabMe')}</button>
+        {nav('home', t('tabHome'), <HomeIcon size={21} />)}
+        {nav('wardrobe', t('tabWardrobe'), <Shirt size={21} />)}
+        <button className={!section && tab === 'tryon' ? 'on' : ''} onClick={() => go('tryon')}><span className="fab"><Wand2 size={22} /></span></button>
+        {nav('saved', t('saved'), <Bookmark size={21} />)}
+        {nav('me', t('tabMe'), <UserRound size={21} />)}
       </nav>
-
-      <LookDetail look={look} onClose={() => setLook(null)} onTryOn={tryLook} />
+      <LookDetail look={look} onClose={() => setLook(null)} onTryOn={(l) => toTryOn({ type: 'look', look: l })} />
       <InstallSheet open={installHint} onClose={() => setInstallHint(false)} />
+    </div>
+  );
+}
+
+function Saved({ openLook }: { openLook: (l: Look) => void }) {
+  const s = useStore();
+  return (
+    <div className="screen">
+      <div className="topbar"><div className="grow"><div className="eyebrow">{s.saved.length} looks</div><h1 className="h1">Saved</h1></div></div>
+      {s.saved.length ? <div className="stack" style={{ gap: 22 }}>{s.saved.map((l) => <LookCard key={l.id} look={l} onOpen={() => openLook(l)} />)}</div>
+        : <div className="card flat empty">Tap the bookmark on any look to keep it here.</div>}
     </div>
   );
 }

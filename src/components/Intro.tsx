@@ -31,10 +31,10 @@ export function Intro({ onDone }: { onDone: () => void }) {
         <div className="tapstart">
           <img src={asset('brand/msa-icon.svg')} alt="My Style Assistant" />
           <div style={{ textAlign: 'center' }}>
-            <div className="display goldtext" style={{ fontSize: 40 }}>My Style Assistant</div>
-            <div className="dim" style={{ marginTop: 6 }}>Hair · Outfits · Jewellery · Shoes</div>
+            <div className="h1" style={{ fontSize: 40 }}>My Style Assistant</div>
+            <div style={{ marginTop: 6, color: '#a9a9b2' }}>Hair · Outfits · Jewellery · Shoes</div>
           </div>
-          <button className="btn primary" style={{ minWidth: 200 }}>Tap to begin</button>
+          <button className="btn accent" style={{ minWidth: 200 }}>Tap to begin</button>
         </div>
       </div>
     );

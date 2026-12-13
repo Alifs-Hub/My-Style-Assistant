@@ -5,7 +5,7 @@
  *           DeepSeek, Grok, Le Chat …). Free or paid plans both work; nothing is charged to the app.
  * Route 2 — Free Google AI key (see gemini.ts): answers inside the app, incl. photo try-on.
  */
-import type { AiProvider, Look, Occasion, Profile, WardrobeItem } from './types';
+import type { AiProvider, FullProfile as Profile, Look, Occasion, WardrobeItem } from './types';
 import { kindName } from './engine';
 import { paletteFor } from '../data/colors';
 

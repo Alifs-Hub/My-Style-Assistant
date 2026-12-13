@@ -2,7 +2,7 @@ import { C, harmony, isLight, isNeutral, paletteFor, type Palette } from '../dat
 import { BEARDS, HAIRSTYLES, type Hairstyle } from '../data/hair';
 import { OCCASIONS, TEMPLATES, type OutfitTemplate, type Role } from '../data/outfits';
 import { BODY_TIPS, ETHNIC_OCCASIONS, earringsFor, heightTip, sunglassesFor } from '../data/rules';
-import type { GarmentKind, Look, LookPiece, Occasion, Profile, Swatch, WardrobeItem } from './types';
+import type { FullProfile as Profile, GarmentKind, Look, LookPiece, Occasion, Swatch, WardrobeItem } from './types';
 
 /* ------------------------------------------------------------ seeded random (stable per day) */
 function rng(seed: number) {

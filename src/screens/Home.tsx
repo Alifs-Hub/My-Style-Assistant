@@ -1,128 +1,93 @@
-import React, { useMemo, useState } from 'react';
-import { MessageCircle, RefreshCw, Scissors, Shirt, Sparkles, Wand2 } from 'lucide-react';
-import { OCCASIONS } from '../data/outfits';
+import React, { useState } from 'react';
+import { ChevronRight, MessageCircle, ScanFace } from 'lucide-react';
 import { paletteFor } from '../data/colors';
-import { generateLooks, rankHair } from '../lib/engine';
-import { lookPrompt, questionPrompt } from '../lib/ai';
+import { questionPrompt } from '../lib/ai';
+import { full } from '../lib/profile';
 import { usePhoto, useStore } from '../lib/store';
 import { useT } from '../lib/i18n';
-import type { Look, Occasion } from '../lib/types';
-import { LookBoard, LookCard, skinHex } from '../components/Look';
 import { AskAiSheet } from '../components/AskAi';
-import { HairArt } from '../components/HairArt';
+import { coverPhoto } from '../components/Photo';
 import { Sw } from '../components/ui';
 
-export function Home({ openLook, go }: { openLook: (l: Look) => void; go: (tab: string, sub?: string) => void }) {
+export function Home({ go }: { go: (section: string) => void }) {
   const s = useStore();
   const t = useT();
   const p = s.profile!;
   const photo = usePhoto(p.photo);
-  const [occ, setOcc] = useState<Occasion>(() => defaultOccasion());
-  const [custom, setCustom] = useState('');
-  const [customDraft, setCustomDraft] = useState('');
-  const [seed, setSeed] = useState(0);
-  const [ask, setAsk] = useState<null | 'look' | 'q'>(null);
   const [q, setQ] = useState('');
-  const looks = useMemo(() => generateLooks(p, occ, { count: 5, seed: seed || undefined, customLabel: custom, wardrobe: s.wardrobe }), [p, occ, seed, custom, s.wardrobe]);
-  const hero = looks[0];
-  const pal = paletteFor(p.skin, p.undertone, p.avoidColors);
-  const topHair = rankHair(p, 'cut').slice(0, 3);
+  const [ask, setAsk] = useState(false);
+  const g = p.gender;
+  const a = p.analysis;
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const occLabel = occ === 'custom' ? custom : OCCASIONS.find((o) => o.id === occ)?.label ?? '';
+  const fp = full(p);
+  const pal = paletteFor(fp.skin, fp.undertone, fp.avoidColors);
+  const sections = [
+    { id: 'hair', title: t('hairstyle'), sub: 'Cuts & occasion styles', img: coverPhoto(`cover-hair-${g}`) },
+    { id: 'clothing', title: t('outfit'), sub: 'Outfits & colour combos', img: coverPhoto(`cover-clothes-${g}`) },
+    { id: 'jewellery', title: g === 'woman' ? t('jewellery').split(' &')[0] : t('accessories'), sub: g === 'woman' ? 'Earrings, bangles, more' : 'Watch, kada, chain', img: coverPhoto(`cover-jewellery-${g}`) },
+    { id: 'shoes', title: t('shoes'), sub: 'Type & colour', img: coverPhoto(`cover-shoes-${g}`) },
+  ];
 
   return (
     <div className="screen">
       <div className="topbar">
-        <div className="grow">
-          <div className="eyebrow">{greet}</div>
-          <h1 className="display">{p.name.split(' ')[0]} <span className="goldtext italic">✦</span></h1>
-        </div>
-        <button className="avatar" onClick={() => go('me')} aria-label="Profile">{photo ? <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : p.name.charAt(0)}</button>
+        <div className="grow"><div className="small mute">{greet}{p.name ? ',' : ''}</div><h1 className="h1">{p.name || 'Welcome'}</h1></div>
+        <button className="avatar" onClick={() => go('me')} aria-label="Profile">{photo ? <img src={photo} alt="" /> : (p.name.charAt(0) || '☺')}</button>
       </div>
 
-      <div className="eyebrow" style={{ margin: '4px 0 10px' }}>{t('occasion')}</div>
-      <div className="hscroll">
-        {OCCASIONS.map((o) => <button key={o.id} className={`chip ${occ === o.id ? 'on' : ''}`} onClick={() => { setOcc(o.id); setSeed(0); }}>{o.emoji} {o.label}</button>)}
-        <button className={`chip ${occ === 'custom' ? 'on' : ''}`} onClick={() => setOcc('custom')}>✏️ {t('otherOccasion')}</button>
-      </div>
-      {occ === 'custom' && (
-        <form className="row" style={{ marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); setCustom(customDraft.trim()); }}>
-          <input className="input grow" placeholder={t('typeOccasion')} value={customDraft} onChange={(e) => setCustomDraft(e.target.value)} />
-          <button className="btn primary sm" style={{ height: 52 }}>Style me</button>
-        </form>
-      )}
-
-      {hero && (occ !== 'custom' || custom) ? (
-        <div className="section" style={{ marginTop: 16 }}>
-          <div className="card gold" style={{ padding: 12 }}>
-            <div className="row between" style={{ padding: '4px 4px 10px' }}>
-              <div>
-                <div className="eyebrow">{t('todaysLook')} · {occLabel}</div>
-                <div style={{ fontWeight: 800, fontSize: 18, marginTop: 2 }}>{hero.title}</div>
-              </div>
-              <span className="pill">{hero.score}% match</span>
-            </div>
-            <button style={{ width: '100%' }} onClick={() => openLook(hero)}><LookBoard look={hero} /></button>
-            <div className="grid2" style={{ marginTop: 10 }}>
-              <button className="btn primary" onClick={() => openLook(hero)}><Sparkles size={17} />{t('completeLook')}</button>
-              <button className="btn ghost" onClick={() => setSeed(Date.now() % 100000)}><RefreshCw size={17} />Shuffle</button>
-            </div>
+      {a ? (
+        <button className="card row" style={{ width: '100%', textAlign: 'left', gap: 14 }} onClick={() => go('face')}>
+          <div className="avatar" style={{ width: 56, height: 56 }}>{photo ? <img src={photo} alt="" /> : null}</div>
+          <div className="grow">
+            <div className="eyebrow">Your style profile</div>
+            <div style={{ fontWeight: 750, textTransform: 'capitalize' }}>{fp.face} face · {fp.skin}, {fp.undertone}</div>
+            <div className="row" style={{ gap: 4, marginTop: 6 }}>{pal.best.slice(0, 7).map((c) => <span key={c.hex} className="sw" style={{ width: 16, height: 16, background: c.hex, borderWidth: 1 }} />)}</div>
           </div>
-        </div>
-      ) : occ === 'custom' ? <div className="card flat dim small" style={{ marginTop: 14 }}>Type any occasion — “office Diwali party”, “Goa trip with friends”, “cousin’s haldi” — and tap Style me.</div> : null}
-
-      {(occ !== 'custom' || custom) && looks.length > 1 && (
-        <div className="section">
-          <div className="section-head"><h2 className="display">{t('moreLooks')}</h2><button className="small goldtext" style={{ fontWeight: 700 }} onClick={() => setAsk('look')}>{t('askAi')} ›</button></div>
-          <div className="hscroll">{looks.slice(1).map((l) => <LookCard key={l.id} look={l} width={248} onOpen={() => openLook(l)} />)}</div>
-        </div>
+          <ChevronRight size={18} color="var(--mute)" />
+        </button>
+      ) : (
+        <button className="pcard" style={{ aspectRatio: '16/9' }} onClick={() => go('face')}>
+          <img src={coverPhoto(`cover-face-${g}`)} alt="" />
+          <span className="pill dark tl"><ScanFace size={12} />Start here</span>
+          <div className="shade"><div className="t">Analyse my face & skin</div><div className="d">One selfie → face shape, skin tone, undertone, hair type & length</div></div>
+        </button>
       )}
 
       <div className="section">
+        <div className="section-head"><h2 className="h2">What shall we style?</h2></div>
         <div className="grid2">
-          <button className="card flat stack" style={{ textAlign: 'left', gap: 6 }} onClick={() => go('tryon')}><Wand2 color="var(--gold)" /><b>{t('tryOnMe')}</b><span className="tiny mute">Hairstyles, outfits & colours on your photo or live camera</span></button>
-          <button className="card flat stack" style={{ textAlign: 'left', gap: 6 }} onClick={() => go('wardrobe')}><Shirt color="var(--gold)" /><b>{t('styleMyWardrobe')}</b><span className="tiny mute">{s.wardrobe.length ? `${s.wardrobe.length} items saved` : 'Add what you own'}</span></button>
-        </div>
-      </div>
-
-      <div className="section">
-        <div className="section-head"><h2 className="display">Hair for you</h2><button className="small goldtext" style={{ fontWeight: 700 }} onClick={() => go('studio', 'hair')}>All ›</button></div>
-        <div className="hscroll">
-          {topHair.map((h) => (
-            <button key={h.style.id} className="card flat" style={{ width: 150, textAlign: 'left', padding: 12 }} onClick={() => go('studio', `hair:${h.style.id}`)}>
-              <div style={{ background: 'var(--card2)', borderRadius: 14, display: 'grid', placeItems: 'center', padding: 6 }}><HairArt art={h.style.art} skin={skinHex(p.skin)} size={96} /></div>
-              <div style={{ fontWeight: 700, marginTop: 8, fontSize: 14 }}>{h.style.name}</div>
-              <div className="tiny mute">{h.reasons[0]}</div>
+          {sections.map((x) => (
+            <button key={x.id} className="pcard" style={{ aspectRatio: '3/4' }} onClick={() => go(x.id)}>
+              <img src={x.img} alt="" loading="lazy" />
+              <div className="shade"><div className="t">{x.title}</div><div className="d">{x.sub}</div></div>
             </button>
           ))}
-          <button className="card flat" style={{ width: 150, display: 'grid', placeItems: 'center', gap: 6 }} onClick={() => go('studio', 'hair')}><Scissors color="var(--gold)" /><span className="small">See all</span></button>
         </div>
       </div>
 
-      <div className="section">
-        <div className="section-head"><h2 className="display">{t('bestColours')}</h2><button className="small goldtext" style={{ fontWeight: 700 }} onClick={() => go('studio', 'colours')}>More ›</button></div>
-        <div className="card flat"><div className="swatches">{pal.best.slice(0, 12).map((c) => <Sw key={c.hex} s={c} />)}</div><div className="tiny mute" style={{ marginTop: 10 }}>{pal.metal}</div></div>
+      <div className="section grid2">
+        <button className="pcard" style={{ aspectRatio: '1' }} onClick={() => go('tryon')}><img src={coverPhoto(`cover-tryon-${g}`)} alt="" loading="lazy" /><div className="shade"><div className="t">{t('tryOnMe')}</div><div className="d">Gemini Nano Banana</div></div></button>
+        <button className="pcard" style={{ aspectRatio: '1' }} onClick={() => go('wardrobe')}><img src={coverPhoto('cover-wardrobe')} alt="" loading="lazy" /><div className="shade"><div className="t">{t('tabWardrobe')}</div><div className="d">{s.wardrobe.length ? `${s.wardrobe.length} pieces` : 'Add what you own'}</div></div></button>
       </div>
+
+      {a && (
+        <div className="section">
+          <div className="section-head"><h2 className="h2">{t('bestColours')}</h2><button className="link" onClick={() => go('face')}>Details</button></div>
+          <div className="card flat"><div className="swatches">{pal.best.slice(0, 12).map((c) => <Sw key={c.hex} s={c} />)}</div><div className="tiny mute" style={{ marginTop: 10 }}>{pal.metal}</div></div>
+        </div>
+      )}
 
       <div className="section">
         <div className="card stack">
-          <div className="row"><MessageCircle size={18} color="var(--gold)" /><h3>Ask your stylist anything</h3></div>
-          <form className="row" onSubmit={(e) => { e.preventDefault(); if (q.trim()) setAsk('q'); }}>
-            <input className="input grow" placeholder="e.g. What shoes go with a maroon kurta?" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="row"><MessageCircle size={18} color="var(--accent)" /><h3 className="h3">Ask your stylist anything</h3></div>
+          <form className="row" onSubmit={(e) => { e.preventDefault(); if (q.trim()) setAsk(true); }}>
+            <input className="input grow" placeholder="What shoes go with a maroon kurta?" value={q} onChange={(e) => setQ(e.target.value)} />
             <button className="btn primary sm" style={{ height: 52 }} disabled={!q.trim()}>Ask</button>
           </form>
         </div>
       </div>
-
-      <AskAiSheet open={ask === 'look'} onClose={() => setAsk(null)} prompt={lookPrompt(p, occLabel, s.aiLang)} photo={photo} title={`Ask AI · ${occLabel}`} />
-      <AskAiSheet open={ask === 'q'} onClose={() => setAsk(null)} prompt={questionPrompt(p, q, s.aiLang)} title="Ask your stylist" />
+      <AskAiSheet open={ask} onClose={() => setAsk(false)} prompt={questionPrompt(fp, q, s.aiLang)} title="Ask your stylist" />
     </div>
   );
-}
-
-function defaultOccasion(): Occasion {
-  const d = new Date(); const day = d.getDay(); const h = d.getHours();
-  if (day === 0 || day === 6) return h >= 17 ? 'party' : 'everyday';
-  return h < 17 ? 'office' : 'date';
 }

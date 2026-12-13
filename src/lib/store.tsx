@@ -67,11 +67,13 @@ export interface AppState {
   aiLinks: Partial<Record<AiProvider, string>>;
   introSound: boolean;
   seenIntro: boolean;
+  hairPrefs?: import('../screens/HairSection').HairPrefs;
+  clothPrefs?: import('../screens/ClothingSection').ClothPrefs;
 }
 
 const KEY = 'msa-state-v1';
 const DEFAULT: AppState = {
-  lang: 'en', aiLang: 'English', profile: null, wardrobe: [], saved: [], tryons: [], aiKey: null, aiProvider: 'chatgpt', aiLinks: {}, introSound: true, seenIntro: false,
+  lang: 'en', aiLang: 'English', profile: null, wardrobe: [], saved: [], tryons: [], aiKey: null, aiProvider: 'gemini', aiLinks: {}, introSound: true, seenIntro: false,
 };
 
 function load(): AppState {
