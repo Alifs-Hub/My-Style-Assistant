@@ -33,18 +33,19 @@ function loadImg(src: string) {
 
 /** Background = near-white pixels connected to the border. Everything else is the product. */
 function productMask(d: Uint8ClampedArray, w: number, h: number): Uint8Array {
+  // grow the background from the image border, step by step, while neighbouring pixels stay similar
+  // (handles soft wall gradients and floor shadows) and stay light
   const bg = new Uint8Array(w * h);
-  const isLight = (i: number) => { const k = i * 4; return d[k] > 232 && d[k + 1] > 232 && d[k + 2] > 232; };
   const stack: number[] = [];
-  for (let x = 0; x < w; x++) { stack.push(x, (h - 1) * w + x); }
-  for (let y = 0; y < h; y++) { stack.push(y * w, y * w + w - 1); }
+  const seed = (i: number) => { const k = i * 4; if (d[k] + d[k + 1] + d[k + 2] > 480) { bg[i] = 1; stack.push(i); } };
+  for (let x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
+  const near = (a: number, b: number) => { const p = a * 4, q = b * 4; return Math.abs(d[p] - d[q]) + Math.abs(d[p + 1] - d[q + 1]) + Math.abs(d[p + 2] - d[q + 2]) < 18 && d[q] + d[q + 1] + d[q + 2] > 420; };
   while (stack.length) {
     const i = stack.pop()!;
-    if (bg[i] || !isLight(i)) continue;
-    bg[i] = 1;
     const x = i % w, y = (i / w) | 0;
-    if (x > 0) stack.push(i - 1); if (x < w - 1) stack.push(i + 1);
-    if (y > 0) stack.push(i - w); if (y < h - 1) stack.push(i + w);
+    const nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1];
+    for (const n of nb) if (n >= 0 && !bg[n] && near(i, n)) { bg[n] = 1; stack.push(n); }
   }
   return bg;
 }

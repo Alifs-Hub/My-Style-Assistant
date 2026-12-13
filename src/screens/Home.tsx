@@ -24,7 +24,7 @@ export function Home({ go }: { go: (section: string) => void }) {
   const pal = paletteFor(fp.skin, fp.undertone, fp.avoidColors);
   const sections = [
     { id: 'hair', title: t('hairstyle'), sub: 'Cuts & occasion styles', img: coverPhoto(`cover-hair-${g}`) },
-    { id: 'clothing', title: t('outfit'), sub: 'Outfits & colour combos', img: coverPhoto(`cover-clothes-${g}`) },
+    { id: 'clothing', title: s.lang === 'en' ? 'Clothing' : t('outfit'), sub: 'Outfits & colour combos', img: coverPhoto(`cover-clothes-${g}`) },
     { id: 'jewellery', title: g === 'woman' ? t('jewellery').split(' &')[0] : t('accessories'), sub: g === 'woman' ? 'Earrings, bangles, more' : 'Watch, kada, chain', img: coverPhoto(`cover-jewellery-${g}`) },
     { id: 'shoes', title: t('shoes'), sub: 'Type & colour', img: coverPhoto(`cover-shoes-${g}`) },
   ];

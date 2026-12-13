@@ -72,7 +72,7 @@ export function AccessorySection({ kind, onBack }: { kind: 'jewellery' | 'shoes'
             : [it('studs', 'Skip the necklace — let earrings lead', metal, 'High and boat necks look best without a necklace.')];
       const bangle = colour.hex === C.gold.hex ? C.maroon : colour;
       return [
-        { title: `Earrings for a ${fp.face} face`, items: [it(ear.kind, `${metal.name} ${ear.label}`, metal, ear.why), ...ears.filter((e) => e !== ear).slice(0, 1).map((e) => it(e.kind, `${metal.name} ${e.label}`, metal, e.why))] },
+        { title: `Earrings for ${/^[aeiou]/.test(fp.face) ? 'an' : 'a'} ${fp.face} face`, items: [it(ear.kind, `${metal.name} ${ear.label}`, metal, ear.why), ...ears.filter((e) => e !== ear).slice(0, 1).map((e) => it(e.kind, `${metal.name} ${e.label}`, metal, e.why))] },
         { title: 'Neck', items: neckItems },
         { title: 'Hands', items: ethnic ? [it('bangles', `${bangle.name} glass + ${metal.name.toLowerCase()} bangle stack`, metal, `Glass bangles in your outfit colour, mixed with ${metal.name.toLowerCase()}.`), ...(occ.startsWith('wedding') ? [it('ring', 'Cocktail ring', metal)] : [])] : [it('bracelet', 'Delicate bracelet', metal), it('watch', 'Slim watch', occ === 'office' ? C.chocolate : metal)] },
         { title: 'Extras', items: [...(ethnic ? [it('bindi', 'Small bindi', C.maroon), ...(occ === 'wedding-family' ? [it('maang-tikka', 'Maang tikka', metal, 'With a middle part.')] : []), it('anklet', 'Payal', C.silver)] : []), it(ethnic ? 'potli' : occ === 'party' || occ === 'date' ? 'clutch' : occ === 'office' ? 'tote' : 'sling-bag', ethnic ? 'Embroidered potli' : occ === 'party' ? 'Metallic clutch' : occ === 'office' ? 'Structured tote' : 'Mini sling bag', ethnic || occ === 'party' ? metal : C.tan)] },
