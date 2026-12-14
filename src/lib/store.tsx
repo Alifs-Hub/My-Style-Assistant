@@ -54,6 +54,7 @@ export function usePhoto(ref?: string | null) {
 
 /* ------------------------------------------------------------ app state */
 
+export interface HairOnMe { photo: string; looks: Record<string, string>; grid: string | null; gridIds: string[] }
 export interface TryOnResult { id: string; before: string; after: string; label: string; at: number }
 export interface AppState {
   lang: LangCode;
@@ -63,17 +64,21 @@ export interface AppState {
   saved: Look[];
   tryons: TryOnResult[];
   aiKey: string | null;
+  /** Whether the saved Google key may create photos (free keys may not). null = not checked yet. */
+  aiImages: boolean | null;
   aiProvider: AiProvider;
   aiLinks: Partial<Record<AiProvider, string>>;
   introSound: boolean;
   seenIntro: boolean;
   hairPrefs?: import('../screens/HairSection').HairPrefs;
+  /** Recommended hairstyles drawn on the user's own photo. Cleared when the photo changes. */
+  hairOnMe?: HairOnMe | null;
   clothPrefs?: import('../screens/ClothingSection').ClothPrefs;
 }
 
 const KEY = 'msa-state-v1';
 const DEFAULT: AppState = {
-  lang: 'en', aiLang: 'English', profile: null, wardrobe: [], saved: [], tryons: [], aiKey: null, aiProvider: 'gemini', aiLinks: {}, introSound: true, seenIntro: false,
+  lang: 'en', aiLang: 'English', profile: null, wardrobe: [], saved: [], tryons: [], aiKey: null, aiImages: null, aiProvider: 'gemini', aiLinks: {}, introSound: true, seenIntro: false,
 };
 
 function load(): AppState {

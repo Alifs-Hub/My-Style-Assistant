@@ -9,6 +9,7 @@ import { imagesUrl, openExternal, pinterestUrl, salonUrl, STORES, youtubeUrl } f
 import { useStore } from '../lib/store';
 import type { HairLength, StyleTag } from '../lib/types';
 import { hairPhoto } from '../components/Photo';
+import { HairOnMeImg, HairOnMePanel } from '../components/HairOnMe';
 import { QuestionFlow, type Answers, type Question } from '../components/Questions';
 import { Sheet, useToast } from '../components/ui';
 
@@ -105,10 +106,11 @@ export function HairSection({ onBack, go, tryHair }: { onBack: () => void; go: (
             <button className={`chip ${tab === 'cut' ? 'on' : ''}`} onClick={() => setTab('cut')}>Haircuts</button>
             <button className={`chip ${tab === 'styling' ? 'on' : ''}`} onClick={() => setTab('styling')}>Occasion styles</button>
           </div>
+          <HairOnMePanel styles={ranked.map((r) => r.style)} go={go} />
           <div className="grid2">
             {ranked.map((r) => (
               <button key={r.style.id} className="pcard" style={{ aspectRatio: '4/5' }} onClick={() => setOpen(r.style)}>
-                <img src={hairPhoto(r.style.id)} alt={r.style.name} loading="lazy" />
+                <HairOnMeImg id={r.style.id} fallback={hairPhoto(r.style.id)} alt={r.style.name} />
                 <span className="pill dark tr">{r.score}% match</span>
                 <div className="shade"><div className="t">{r.style.name}</div><div className="d">{r.growNeeded ? 'Grow out first' : r.reasons[0]}</div></div>
               </button>
@@ -137,7 +139,7 @@ function HairDetail({ h, onClose, onTry }: { h: Hairstyle | null; onClose: () =>
   const q = `${h.name} ${p.gender === 'man' ? 'men' : 'women'} hairstyle indian`;
   return (
     <Sheet open onClose={onClose}>
-      <div className="pcard" style={{ aspectRatio: '4/5', maxHeight: '52vh' }}><img src={hairPhoto(h.id)} alt={h.name} /><div className="shade"><div className="t" style={{ fontSize: 22 }}>{h.name}</div><div className="d">{h.kind === 'cut' ? 'Haircut' : 'Occasion styling'} · {h.maintenance} effort{h.trimWeeks ? ` · trim every ${h.trimWeeks} weeks` : ''}</div></div></div>
+      <div className="pcard" style={{ aspectRatio: '4/5', maxHeight: '52vh' }}><HairOnMeImg id={h.id} fallback={hairPhoto(h.id)} alt={h.name} /><div className="shade"><div className="t" style={{ fontSize: 22 }}>{h.name}</div><div className="d">{h.kind === 'cut' ? 'Haircut' : 'Occasion styling'} · {h.maintenance} effort{h.trimWeeks ? ` · trim every ${h.trimWeeks} weeks` : ''}</div></div></div>
       <p className="dim">{h.desc}</p>
       {r && <div className="stack" style={{ gap: 6 }}>{r.reasons.map((x) => <div key={x} className="small"><span style={{ color: 'var(--accent)' }}>•</span> {x}</div>)}</div>}
       <div className="grid2" style={{ marginTop: 14 }}>

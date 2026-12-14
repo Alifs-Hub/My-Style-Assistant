@@ -14,7 +14,7 @@ Developed by **ALIF**.
 - **Shopping**: Myntra, AJIO, Amazon, Flipkart, Nykaa Fashion, Meesho, Tata CLiQ and Google Shopping. On a phone, links open the store's app when it is installed.
 - **AI without paying for an API**: the app shares a ready-made question (with photos) into the AI app each person already uses: ChatGPT, Gemini, Claude, Copilot, Perplexity, Meta AI, Grok, DeepSeek, Le Chat or any other. Each person can also add their own **free Google AI key** to get answers and photo try-on inside the app.
 - **12 languages**: English (default), Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Urdu and Odia.
-- ALIF opening animation with the Royal Arabian music, plus the ALIF seal on the Me tab.
+- Opening screen: the ALIF seal, "My Style Assistant" and "Developed by ALIF".
 
 ## Install on iPhone
 1. Open **https://alifs-hub.github.io/My-Style-Assistant/** in **Safari**.

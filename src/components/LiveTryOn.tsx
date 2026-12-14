@@ -128,7 +128,7 @@ export function LiveTryOn() {
         {status !== 'on' && (
           <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
             {status === 'loading' ? <div className="stack" style={{ alignItems: 'center' }}><div className="spinner" style={{ width: 40, height: 40 }} /><span className="small dim">Starting camera…</span></div>
-              : <div className="stack" style={{ alignItems: 'center' }}><Camera size={48} color="var(--accent)" /><div className="small dim">{err || 'Hair colour, clothes colour, earrings, bindi and sunglasses — live on your face.'}</div><button className="btn primary" onClick={start}>Start camera</button></div>}
+              : <div className="stack" style={{ alignItems: 'center' }}><Camera size={48} color="var(--accent)" /><div className="small dim">{err || (p.gender === 'woman' ? 'Hair colour, clothes colour, earrings, bindi and sunglasses — live on your face.' : 'Hair colour, clothes colour, chain and sunglasses — live on your face.')}</div><button className="btn primary" onClick={start}>Start camera</button></div>}
           </div>
         )}
         {status === 'on' && (
@@ -142,7 +142,7 @@ export function LiveTryOn() {
       </div>
 
       <div className="hscroll">
-        {([['clothes', '👕 Clothes colour'], ['hair', '💇 Hair colour'], ['jewellery', p.gender === 'woman' ? '💎 Jewellery' : '⛓ Chain & studs'], ['glasses', '🕶 Sunglasses']] as [LiveMode, string][]).map(([id, l]) => (
+        {([['clothes', '👕 Clothes colour'], ['hair', '💇 Hair colour'], ['jewellery', p.gender === 'woman' ? '💎 Jewellery' : '⛓ Chain'], ['glasses', '🕶 Sunglasses']] as [LiveMode, string][]).map(([id, l]) => (
           <button key={id} className={`chip ${mode === id ? 'on' : ''}`} onClick={() => setMode(id)}>{l}</button>
         ))}
       </div>
@@ -151,9 +151,9 @@ export function LiveTryOn() {
       {mode === 'hair' && <div className="card flat stack"><div className="eyebrow">Hair colours</div><div className="swatches">{HAIR_COLOURS.map((c) => <Sw key={c.hex} s={c} sel={hairColour.hex === c.hex} onClick={() => setHairColour(c)} />)}</div><div className="tiny mute">{hairColour.name}. Tip: {p.undertone === 'warm' ? 'copper, caramel and chocolate flatter warm undertones.' : p.undertone === 'cool' ? 'burgundy, ash and blue-black flatter cool undertones.' : 'chocolate and burgundy suit neutral undertones.'}</div></div>}
       {mode === 'jewellery' && (
         <div className="card flat stack">
-          <div className="eyebrow">Earrings</div>
-          <div className="row wrap">{(['jhumka', 'hoop', 'stud', 'dangler', 'none'] as Earring[]).map((e) => <button key={e} className={`chip sm ${ear === e ? 'on' : ''}`} onClick={() => setEar(e)}>{e === 'none' ? 'None' : e.charAt(0).toUpperCase() + e.slice(1)}</button>)}</div>
-          <div className="eyebrow">Extras</div>
+          {p.gender === 'woman' && <><div className="eyebrow">Earrings</div>
+          <div className="row wrap">{(['jhumka', 'hoop', 'stud', 'dangler', 'none'] as Earring[]).map((e) => <button key={e} className={`chip sm ${ear === e ? 'on' : ''}`} onClick={() => setEar(e)}>{e === 'none' ? 'None' : e.charAt(0).toUpperCase() + e.slice(1)}</button>)}</div></>}
+          <div className="eyebrow">{p.gender === 'woman' ? 'Extras' : 'Chain'}</div>
           <div className="row wrap">
             {p.gender === 'woman' && <button className={`chip sm ${extras.bindi ? 'on' : ''}`} onClick={() => setExtras({ ...extras, bindi: !extras.bindi })}>Bindi</button>}
             {p.gender === 'woman' && <button className={`chip sm ${extras.nosepin ? 'on' : ''}`} onClick={() => setExtras({ ...extras, nosepin: !extras.nosepin })}>Nose pin</button>}
@@ -164,7 +164,7 @@ export function LiveTryOn() {
           <div className="swatches">{[C.gold, C.silver, C.rosegold, C.oxidised].map((m) => <Sw key={m.hex} s={m} sel={metal.hex === m.hex} onClick={() => setMetal(m)} />)}</div>
         </div>
       )}
-      {mode === 'glasses' && <div className="card flat small dim">Frames follow your face as you move. Best shape for a {p.face} face is shown in Studio → {p.gender === 'woman' ? 'Jewellery' : 'Accessories'}.</div>}
+      {mode === 'glasses' && <div className="card flat small dim">Frames follow your face as you move. Best shape for a {p.face} face is shown in Home → {p.gender === 'woman' ? 'Jewellery' : 'Accessories'}.</div>}
       <div className="tiny mute" style={{ textAlign: 'center' }}>Live try-on runs fully on your phone — nothing is uploaded.</div>
     </div>
   );

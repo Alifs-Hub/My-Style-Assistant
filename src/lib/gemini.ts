@@ -25,7 +25,7 @@ async function call<T>(key: string, path: string, init?: RequestInit, timeoutMs 
     const msg = json.error?.message ?? '';
     if (res.status === 400 && /api key/i.test(msg)) throw new GeminiError('That Google AI key is not valid. Copy it again from aistudio.google.com and paste it in AI setup.');
     if (res.status === 403) throw new GeminiError('Google refused this key. Make sure you copied the whole key.');
-    if (res.status === 429) throw new GeminiError(/quota|limit: 0|free_tier/i.test(msg) ? 'Your free Google key has no photo-editing quota left right now. Use "Try in ChatGPT / Gemini app" instead — it is free too.' : 'Free Google AI limit reached for now. Wait a minute and try again.');
+    if (res.status === 429) throw new GeminiError(/quota|limit: 0|free_tier/i.test(msg) ? 'Free Google keys cannot create photos (Google only allows that on paid keys). Use the Gemini app instead — it is free there.' : 'Free Google AI limit reached for now. Wait a minute and try again.');
     throw new GeminiError(`Google AI error: ${msg || res.status}`);
   }
   return json;
@@ -46,19 +46,62 @@ async function models(key: string) {
   return modelCache;
 }
 
-export async function testKey(key: string): Promise<{ text: string; image: string | null }> {
+export interface KeyCheck { text: string; image: string | null; imageOk: boolean; imageWhy: string }
+
+/** Checks the key for real: one short answer, and whether this key may create photos (free keys usually may not). */
+export async function testKey(key: string): Promise<KeyCheck> {
   modelCache = null;
   const m = await models(key);
-  return { text: m.text, image: m.image };
+  await call<GenResp>(key, `/models/${m.text}:generateContent`, { method: 'POST', body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with the word OK.' }] }], generationConfig: { maxOutputTokens: 5 } }) }, 30000);
+  const probe = await canMakeImages(key);
+  return { text: m.text, image: probe.model, imageOk: probe.ok, imageWhy: probe.why };
+}
+
+/** Free Google keys have no quota for the photo-editing models; paid (billing) keys do. */
+export async function canMakeImages(key: string): Promise<{ ok: boolean; model: string | null; why: string }> {
+  const m = await models(key);
+  if (!m.images.length) return { ok: false, model: null, why: 'no photo model on this key' };
+  for (const model of m.images.slice(0, 3)) {
+    try {
+      await call<GenResp>(key, `/models/${model}:generateContent`, { method: 'POST', body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with the word OK. Do not draw anything.' }] }], generationConfig: { responseModalities: ['TEXT'] } }) }, 30000);
+      return { ok: true, model, why: '' };
+    } catch (e) {
+      if (!(e instanceof GeminiError) || !/quota|limit|refused/i.test(e.message)) return { ok: false, model, why: e instanceof Error ? e.message : 'unknown' };
+    }
+  }
+  return { ok: false, model: m.images[0], why: 'free key — Google gives no photo quota' };
 }
 
 type Part = { text?: string; inline_data?: { mime_type: string; data: string }; inlineData?: { mimeType: string; data: string } };
-interface GenResp { candidates?: { content?: { parts?: Part[] }; finishReason?: string }[]; promptFeedback?: { blockReason?: string } }
+interface GenResp { candidates?: { content?: { parts?: Part[] }; finishReason?: string; groundingMetadata?: { groundingChunks?: { web?: { uri?: string; title?: string } }[] } }[]; promptFeedback?: { blockReason?: string } }
 
 const toInline = (dataUrl: string): Part => {
   const [head, data] = dataUrl.split(',');
   return { inline_data: { mime_type: head.match(/data:(.*?);/)?.[1] ?? 'image/jpeg', data } };
 };
+
+export interface Answer { text: string; sources: { title: string; url: string }[] }
+
+/** Answer with Google Search switched on, so advice reflects what is in shops and in trend now. */
+export async function geminiAsk(key: string, prompt: string, photo?: string | null): Promise<Answer> {
+  const m = await models(key);
+  const body = (search: boolean) => JSON.stringify({
+    contents: [{ role: 'user', parts: [...(photo ? [toInline(photo)] : []), { text: prompt }] }],
+    ...(search ? { tools: [{ google_search: {} }] } : {}),
+    generationConfig: { temperature: 0.7 },
+  });
+  let r: GenResp & { candidates?: { groundingMetadata?: { groundingChunks?: { web?: { uri?: string; title?: string } }[] } }[] };
+  try { r = await call(key, `/models/${m.text}:generateContent`, { method: 'POST', body: body(true) }); }
+  catch (e) { if (e instanceof GeminiError && /No internet|not valid|refused/.test(e.message)) throw e; r = await call(key, `/models/${m.text}:generateContent`, { method: 'POST', body: body(false) }); }
+  if (r.promptFeedback?.blockReason) throw new GeminiError('Google AI could not use this photo. Try another one.');
+  const c = r.candidates?.[0];
+  const text = (c?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim();
+  const seen = new Set<string>();
+  const sources = (c?.groundingMetadata?.groundingChunks ?? []).map((g) => ({ title: g.web?.title ?? '', url: g.web?.uri ?? '' }))
+    .filter((x) => x.url && !seen.has(x.title || x.url) && seen.add(x.title || x.url)).slice(0, 6);
+  if (!text) throw new GeminiError('Google AI did not answer. Try again.');
+  return { text, sources };
+}
 
 export async function geminiText(key: string, prompt: string, photo?: string | null, json = false): Promise<string> {
   const m = await models(key);

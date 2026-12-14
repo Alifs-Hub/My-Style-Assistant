@@ -68,7 +68,7 @@ export function ClothingSection({ onBack, openLook, tryPiece }: { onBack: () => 
             <img src={coverPhoto(`cover-clothes-${p.gender}`)} alt="" /><div className="shade"><div className="t">Plan an outfit</div><div className="d">Tell us the occasion — get complete looks, head to toe</div></div>
           </button>
           <button className="pcard" style={{ aspectRatio: '16/10' }} onClick={() => setMode('piece')}>
-            <img src={coverPhoto('cover-colour')} alt="" /><div className="shade"><div className="t">Style a piece I own</div><div className="d">Upload a shirt, kurta, saree… get colour combos and what to pair or buy</div></div>
+            <img src={coverPhoto('cover-colour')} alt="" /><div className="shade"><div className="t">Style a piece I own</div><div className="d">{p.gender === 'woman' ? 'Upload a kurti, saree, top…' : 'Upload a shirt, kurta, tee…'} get colour combos and what to pair or buy</div></div>
           </button>
         </div>
       )}
@@ -141,7 +141,7 @@ function PieceStylist({ tryPiece }: { tryPiece: (image: string, note: string) =>
       <div className="card stack" style={{ alignItems: 'center', textAlign: 'center', padding: 24 }}>
         <div className="row" style={{ gap: 6 }}>{(p.gender === 'man' ? ['shirt', 'chinos', 'loafers'] : ['kurti', 'palazzo', 'juttis']).map((k, i) => <div key={k} className="thumb" style={{ width: 84 }}><ProductPhoto kind={k as GarmentKind} color={['#0E7C74', '#D9C3A0', '#5B3A26'][i]} /></div>)}</div>
         <div className="h3">Upload a piece you own</div>
-        <div className="small dim">Shirt, t-shirt, kurta, saree, jeans, dress, shoes… We read its colour and suggest colour combos, what to pair it with and what to buy.</div>
+        <div className="small dim">{p.gender === 'woman' ? 'Kurti, saree, top, dress, jeans, shoes…' : 'Shirt, t-shirt, kurta, jeans, chinos, shoes…'} We read its colour and suggest colour combos, what to pair it with and what to buy.</div>
         <div className="grid2" style={{ width: '100%' }}><button className="btn primary" onClick={picker.camera}><Camera size={17} />Camera</button><button className="btn ghost" onClick={picker.upload}><ImagePlus size={17} />Gallery</button></div>
       </div>
       {s.wardrobe.length > 0 && <div className="small dim center">Or pick from your wardrobe in the Wardrobe tab.</div>}

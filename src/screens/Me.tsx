@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Share, Bookmark, ChevronRight, Download, Globe, KeyRound, Music, PlayCircle, RotateCcw, Smartphone, Upload, UserRound } from 'lucide-react';
+import { Share, Bookmark, ChevronRight, Download, Globe, KeyRound, PlayCircle, RotateCcw, Smartphone, Upload, UserRound } from 'lucide-react';
 import { paletteFor } from '../data/colors';
 import { ANSWER_LANGUAGES, PROVIDERS } from '../lib/ai';
 import { testKey } from '../lib/gemini';
@@ -62,7 +62,6 @@ export function Me({ openLook, replayIntro, go }: { openLook: (l: Look) => void;
       </div>
 
       <div className="section card flat" style={{ padding: '4px 14px' }}>
-        {row(<Music size={19} color="var(--accent)" />, t('openingMusic'), s.introSound ? 'On' : 'Off', () => s.set({ introSound: !s.introSound }))}
         {row(<PlayCircle size={19} color="var(--accent)" />, 'Replay opening', null, replayIntro)}
         {row(<Download size={19} color="var(--accent)" />, t('backup'), null, backup)}
         {row(<Upload size={19} color="var(--accent)" />, t('restore'), null, () => fileRef.current?.click())}
@@ -99,12 +98,14 @@ function AiSetup({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [msg, setMsg] = useState('');
   const save = async () => {
     const k = key.trim();
-    if (!k) { s.set({ aiKey: null }); setState('idle'); setMsg('Key removed.'); return; }
+    if (!k) { s.set({ aiKey: null, aiImages: null }); setState('idle'); setMsg('Key removed.'); return; }
     setState('testing'); setMsg('');
     try {
       const m = await testKey(k);
-      s.set({ aiKey: k }); setState('ok');
-      setMsg(`Working! Answers: ${m.text}. Photo try-on: ${m.image ?? 'not available on this key yet — your AI app will be used'}.`);
+      s.set({ aiKey: k, aiImages: m.imageOk }); setState('ok');
+      setMsg(m.imageOk
+        ? `Working! Answers with Google Search, and photo try-on right inside the app.`
+        : `Working! Answers with Google Search are on. Photo try-on: Google does not let free keys create photos, so try-ons open in the free Gemini app instead.`);
     } catch (e) { setState('fail'); setMsg(e instanceof Error ? e.message : 'That key did not work.'); }
   };
   return (

@@ -124,7 +124,7 @@ export function AccessorySection({ kind, onBack }: { kind: 'jewellery' | 'shoes'
           {kind === 'shoes' && <div className="card flat small dim stack" style={{ gap: 6 }}><div>• Lighter outfit → tan or brown shoes. Darker outfit → black or rich brown.</div><div>• Match your belt to your shoes.</div><div>• Metallics go with every ethnic colour.</div></div>}
         </div>
       )}
-      {asking && <QuestionFlow title={kind === 'jewellery' ? 'Jewellery' : 'Shoes'} questions={questions} initial={answers ?? {}} onClose={() => { setAsking(false); if (!answers) onBack(); }} onDone={(a) => { setAnswers(a); setAsking(false); }} />}
+      {asking && <QuestionFlow title={kind === 'jewellery' ? (woman ? 'Jewellery' : 'Accessories') : 'Shoes'} questions={questions} initial={answers ?? {}} onClose={() => { setAsking(false); if (!answers) onBack(); }} onDone={(a) => { setAnswers(a); setAsking(false); }} />}
       <ShopSheet piece={shop} onClose={() => setShop(null)} ethnic={answers ? ETHNIC_OCCASIONS.includes(answers.occasion as Occasion) : false} />
     </div>
   );

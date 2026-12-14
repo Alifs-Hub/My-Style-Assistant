@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Camera, Copy, Download, ExternalLink, ImagePlus, Share2, Sparkles, Trash2, Upload, Wand2, X } from 'lucide-react';
 import { paletteFor } from '../data/colors';
 import { HAIRSTYLES } from '../data/hair';
-import { copyImage, copyText, dataUrlToFile, isMobile, openProvider, PROVIDERS, shareToAi, tryOnPrompt } from '../lib/ai';
+import { copyText, dataUrlToFile, isMobile, openProvider, PROVIDERS, shareToAi, tryOnPrompt } from '../lib/ai';
 import { GeminiError, geminiTryOn } from '../lib/gemini';
 import { full } from '../lib/profile';
 import { loadPhoto, savePhoto, usePhoto, useStore } from '../lib/store';
@@ -80,7 +80,11 @@ export function TryOn({ target, setTarget }: { target: TryTarget; setTarget: (t:
       const after = await shrink(r.image, 1280, 0.9);
       setResult({ before: me, after, label: describe(target) });
       saveResult(me, after, describe(target));
-    } catch (e) { toast(e instanceof GeminiError ? e.message : 'Could not create it here — use the Gemini app.'); setHandoff(true); }
+    } catch (e) {
+      const msg = e instanceof GeminiError ? e.message : 'Could not create it here — use the Gemini app.';
+      if (/free Google keys|quota|limit/i.test(msg)) s.set({ aiImages: false });
+      toast(msg); setHandoff(true);
+    }
     setBusy(false);
   };
 
@@ -106,7 +110,7 @@ export function TryOn({ target, setTarget }: { target: TryTarget; setTarget: (t:
               </div>
             )}
             <button className="btn primary block" onClick={() => setInspoOpen(true)}><Upload size={17} />Upload a style I like</button>
-            <div className="tiny mute">A screenshot from Instagram or Pinterest, a shop photo, a celebrity look — hair, clothes, shoes or jewellery.</div>
+            <div className="tiny mute">A screenshot from Instagram or Pinterest, a shop photo, a celebrity look — hair, clothes, shoes or {p.gender === 'woman' ? 'jewellery' : 'accessories'}.</div>
             <div className="small" style={{ fontWeight: 700, marginTop: 4 }}>Or pick a hairstyle</div>
             <div className="hscroll">{quickHair.map((h) => (
               <button key={h.id} onClick={() => { setTarget({ type: 'hair', name: h.name, id: h.id }); setResult(null); }} style={{ width: 92 }}>
@@ -131,8 +135,8 @@ export function TryOn({ target, setTarget }: { target: TryTarget; setTarget: (t:
           <div className="card stack" style={{ gap: 10, background: 'linear-gradient(135deg,#eaf3ff,#f3ecff)' }}>
             <div className="row"><GeminiMark /><div className="grow"><div className="h3">3 · Create with Gemini · Nano Banana</div><div className="tiny dim">Google's photo-editing AI. Free in the Gemini app.</div></div></div>
             <button className="btn primary block" disabled={!target || !me} onClick={() => setHandoff(true)}><Wand2 size={18} />Open in Gemini app</button>
-            {s.aiKey && <button className="btn ghost block" disabled={!target || !me || busy} onClick={runInApp}>{busy ? <><span className="spinner" />Creating… (20–60 s)</> : <><Sparkles size={17} />Create right here (my Google key)</>}</button>}
-            {!s.aiKey && <div className="tiny dim">Want results inside this app? Add a free Google key in Me → AI setup.</div>}
+            {s.aiKey && s.aiImages !== false && <button className="btn ghost block" disabled={!target || !me || busy} onClick={runInApp}>{busy ? <><span className="spinner" />Creating… (20–60 s)</> : <><Sparkles size={17} />Create right here (my Google key)</>}</button>}
+            {s.aiKey && s.aiImages === false && <div className="tiny dim">Your free Google key answers questions, but Google does not let free keys create photos — the Gemini app does it free.</div>}
           </div>
           {busy && <div className="skeleton" style={{ aspectRatio: '3/4' }} />}
           {result && (
@@ -147,7 +151,7 @@ export function TryOn({ target, setTarget }: { target: TryTarget; setTarget: (t:
           {s.tryons.length > 0 && <Gallery />}
         </div>
       )}
-      <InspoSheet open={inspoOpen} onClose={() => setInspoOpen(false)} onPick={(img, what, note) => { setTarget({ type: 'inspo', image: img, what, note }); setResult(null); setInspoOpen(false); }} />
+      <InspoSheet woman={p.gender === 'woman'} open={inspoOpen} onClose={() => setInspoOpen(false)} onPick={(img, what, note) => { setTarget({ type: 'inspo', image: img, what, note }); setResult(null); setInspoOpen(false); }} />
       <GeminiHandoff open={handoff} onClose={() => setHandoff(false)} me={me} target={target} hairType={fp.hairType} onAddResult={resultPicker.upload} />
     </div>
   );
@@ -157,12 +161,12 @@ export function GeminiMark({ size = 30 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4285F4" /><stop offset=".55" stopColor="#9B72CB" /><stop offset="1" stopColor="#D96570" /></linearGradient></defs><path d="M16 2c.9 7.4 6.6 13.1 14 14-7.4.9-13.1 6.6-14 14-.9-7.4-6.6-13.1-14-14 7.4-.9 13.1-6.6 14-14z" fill="url(#gm)" /></svg>;
 }
 
-function downloadImg(dataUrl: string) {
-  const a = document.createElement('a'); a.href = dataUrl; a.download = `my-style-${Date.now()}.jpg`;
+function downloadImg(dataUrl: string, name = 'my-style') {
+  const a = document.createElement('a'); a.href = dataUrl; a.download = `${name}-${Date.now()}.jpg`;
   document.body.appendChild(a); a.click(); a.remove();
 }
 
-function InspoSheet({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (img: string, what: InspoKind, note: string) => void }) {
+function InspoSheet({ open, onClose, onPick, woman }: { open: boolean; onClose: () => void; onPick: (img: string, what: InspoKind, note: string) => void; woman: boolean }) {
   const [img, setImg] = useState<string | null>(null);
   const [what, setWhat] = useState<InspoKind>('hairstyle');
   const [note, setNote] = useState('');
@@ -175,8 +179,8 @@ function InspoSheet({ open, onClose, onPick }: { open: boolean; onClose: () => v
           {img ? <img src={img} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <div className="stack" style={{ alignItems: 'center', gap: 6 }}><ImagePlus size={36} color="var(--accent)" /><b>Choose a picture</b><span className="tiny mute">Screenshot, Pinterest save, shop photo…</span></div>}
         </button>
         <div className="small" style={{ fontWeight: 700 }}>What do you want to try from it?</div>
-        <div className="row wrap">{INSPO.map((x) => <button key={x.id} className={`chip sm ${what === x.id ? 'on' : ''}`} onClick={() => setWhat(x.id)}>{x.label}</button>)}</div>
-        <input className="input" placeholder="Anything specific? e.g. “only the blouse”, “in maroon”" value={note} onChange={(e) => setNote(e.target.value)} />
+        <div className="row wrap">{INSPO.map((x) => ({ ...x, label: x.id === 'jewellery' && !woman ? 'Watch / accessory' : x.label })).map((x) => <button key={x.id} className={`chip sm ${what === x.id ? 'on' : ''}`} onClick={() => setWhat(x.id)}>{x.label}</button>)}</div>
+        <input className="input" placeholder={`Anything specific? e.g. ${woman ? '“only the blouse”, “in maroon”' : '“only the jacket”, “in navy”'}`} value={note} onChange={(e) => setNote(e.target.value)} />
         <button className="btn primary block" disabled={!img} onClick={() => img && onPick(img, what, note.trim())}>Use this style</button>
       </div>
     </Sheet>
@@ -191,6 +195,14 @@ function GeminiHandoff({ open, onClose, me, target, hairType, onAddResult }: { o
   const prompt = buildPrompt(target, hairType);
   const imgs = target.type === 'inspo' ? [me, target.image] : [me];
   const prov = PROVIDERS.find((x) => x.id === other)!;
+  const savePhotos = async () => {
+    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+    const files = imgs.map((d, i) => dataUrlToFile(d, i === 0 ? 'me.jpg' : 'style.jpg'));
+    if (nav.share && nav.canShare?.({ files })) { try { await nav.share({ files }); toast('Tap “Save Image” — then do step 2'); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } }
+    imgs.forEach((d, i) => downloadImg(d, i === 0 ? 'me' : 'style'));
+    toast('Photo saved — now do step 2');
+  };
+  const copyOpen = async () => { await copyText(prompt); toast('Instructions copied — paste them in ' + prov.name); openProvider(other, prompt); };
   const share = async () => {
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     const files = imgs.map((d, i) => dataUrlToFile(d, i === 0 ? 'me.jpg' : 'style.jpg'));
@@ -202,18 +214,30 @@ function GeminiHandoff({ open, onClose, me, target, hairType, onAddResult }: { o
   return (
     <Sheet open={open} onClose={onClose} title={other === 'gemini' ? 'Gemini · Nano Banana' : prov.name}>
       <div className="stack" style={{ gap: 12 }}>
-        <div className="card flat small stack" style={{ gap: 8 }}>
-          <div><b>1.</b> {isMobile() ? <>Tap <b>Share to {prov.name}</b> — your photo{imgs.length > 1 ? 's' : ''} and the instructions go in together. (If {prov.name} isn't in the share list, use the steps below.)</> : <>Copy your photo{imgs.length > 1 ? 's' : ''} and the instructions into {prov.name}.</>}</div>
-          <div><b>2.</b> Send. {other === 'gemini' ? 'Nano Banana' : prov.name} redraws your photo with the new style.</div>
-          <div><b>3.</b> Save the picture, come back and tap <b>Add result</b> to compare before / after.</div>
+        <div className="stepcard">
+          <div className="stepnum">1</div>
+          <div className="grow stack" style={{ gap: 8 }}>
+            <b>Save your photo{imgs.length > 1 ? 's' : ''}</b>
+            <div className="tiny dim">{isMobile() ? 'Tap below, then choose “Save Image”.' : 'Downloads the photo to attach in step 3.'}</div>
+            <button className="btn primary block" onClick={savePhotos}><Download size={17} />Save my photo{imgs.length > 1 ? 's' : ''}</button>
+          </div>
         </div>
-        {isMobile() && <button className="btn primary block" onClick={share}><Share2 size={17} />Share to {prov.name}</button>}
-        <div className="grid2">
-          <button className="btn ghost" onClick={async () => toast((await copyImage(me)) ? 'Your photo copied — paste it in the chat' : 'This browser cannot copy photos — save it and attach instead')}><Copy size={15} />Copy my photo</button>
-          {target.type === 'inspo' && <button className="btn ghost" onClick={async () => toast((await copyImage(target.image)) ? 'Style photo copied' : 'Could not copy')}><Copy size={15} />Copy style photo</button>}
-          <button className="btn ghost" onClick={async () => toast((await copyText(prompt)) ? 'Instructions copied' : 'Could not copy')}><Copy size={15} />Copy instructions</button>
-          <button className={`btn ${isMobile() ? 'ghost' : 'primary'}`} onClick={async () => { await copyText(prompt); openProvider(other, prompt); }}><ExternalLink size={15} />Open {prov.name}</button>
+        <div className="stepcard">
+          <div className="stepnum">2</div>
+          <div className="grow stack" style={{ gap: 8 }}>
+            <b>Copy the instructions & open {prov.name}</b>
+            <button className="btn primary block" onClick={copyOpen}><ExternalLink size={17} />Copy & open {prov.name}</button>
+          </div>
         </div>
+        <div className="stepcard">
+          <div className="stepnum">3</div>
+          <div className="grow small dim">In {prov.name}: tap <b>+</b> → <b>Photos</b> → pick the saved photo{imgs.length > 1 ? 's' : ''}, then long-press the message box → <b>Paste</b> → send.{other === 'gemini' ? ' Nano Banana makes the new picture in about 20 seconds.' : ''}</div>
+        </div>
+        <div className="stepcard">
+          <div className="stepnum">4</div>
+          <div className="grow small dim">Save the new picture, come back here and tap <b>Add result</b> to compare before / after.</div>
+        </div>
+        {isMobile() && <button className="link small" onClick={share} style={{ textAlign: 'left' }}>Or share everything straight to {prov.name} ›</button>}
         <button className="btn soft block" onClick={onAddResult}><ImagePlus size={17} />Add result</button>
         <div className="small" style={{ fontWeight: 700, marginTop: 4 }}>Prefer another app?</div>
         <div className="row wrap">{PROVIDERS.filter((x) => x.images && x.id !== 'other').map((x) => <button key={x.id} className={`chip sm ${other === x.id ? 'on' : ''}`} onClick={() => setOther(x.id)}>{x.id === 'gemini' ? 'Gemini (Nano Banana)' : x.name}</button>)}</div>
