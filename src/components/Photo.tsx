@@ -7,6 +7,8 @@ import type { GarmentKind } from '../lib/types';
  * suggested colour while keeping the fabric's light, folds and texture.
  */
 const asset = (p: string) => new URL(p, document.baseURI).href;
+/** Bump when the photo library changes so phones fetch the new pictures instead of cached ones. */
+const IMG_V = 3;
 
 const GARMENTS = new Set(['shirt', 'linen-shirt', 'overshirt', 'tshirt', 'polo', 'hoodie', 'sweatshirt', 'blazer', 'jacket', 'denim-jacket', 'nehru-jacket', 'kurta', 'short-kurta', 'sherwani', 'bandhgala', 'top', 'blouse', 'crop-top', 'kurti', 'shrug', 'cardigan', 'tank', 'jeans', 'chinos', 'trousers', 'shorts', 'joggers', 'cargo', 'churidar', 'veshti', 'skirt', 'palazzo', 'salwar', 'leggings', 'wide-pants', 'saree', 'lehenga', 'anarkali', 'dress', 'maxi-dress', 'jumpsuit', 'co-ord', 'suit-set', 'gown', 'dupatta', 'suit']);
 const SHOES = new Set(['sneakers', 'sports-shoes', 'loafers', 'oxfords', 'derby', 'chelsea', 'boots', 'mojari', 'juttis', 'kolhapuri', 'sandals', 'slides', 'heels', 'block-heels', 'flats', 'wedges']);
@@ -17,12 +19,12 @@ const METALS: Record<string, 'gold' | 'silver' | 'rose' | 'oxidised'> = { '#C9A2
 
 export function photoFor(kind: GarmentKind): string {
   const k = ALIAS[kind] ?? kind;
-  if (GARMENTS.has(k)) return asset(`lib/garment/${k}.webp`);
-  if (SHOES.has(k)) return asset(`lib/shoes/${k}.webp`);
-  return asset(`lib/acc/${k}.webp`);
+  if (GARMENTS.has(k)) return asset(`lib/garment/${k}.webp?v=${IMG_V}`);
+  if (SHOES.has(k)) return asset(`lib/shoes/${k}.webp?v=${IMG_V}`);
+  return asset(`lib/acc/${k}.webp?v=${IMG_V}`);
 }
-export const hairPhoto = (id: string) => asset(`lib/hair/${id}.webp`);
-export const coverPhoto = (id: string) => asset(`lib/cover/${id}.webp`);
+export const hairPhoto = (id: string) => asset(`lib/hair/${id}.webp?v=${IMG_V}`);
+export const coverPhoto = (id: string) => asset(`lib/cover/${id}.webp?v=${IMG_V}`);
 
 const cache = new Map<string, string>();
 const imgCache = new Map<string, Promise<HTMLImageElement>>();
