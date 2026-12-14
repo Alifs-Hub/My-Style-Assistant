@@ -17,7 +17,7 @@ Developed by **ALIF**.
 - ALIF opening animation with the Royal Arabian music, plus the ALIF seal on the Me tab.
 
 ## Install on iPhone
-1. Open the app link in **Safari**.
+1. Open **https://alifs-hub.github.io/My-Style-Assistant/** in **Safari**.
 2. Tap **Share**, then **Add to Home Screen**, then **Add**.
 3. Open **My Style** from the home screen. It runs full-screen, works offline and keeps all data on the phone.
 
